@@ -1293,10 +1293,42 @@ songPick.addEventListener('change', () => {
 
 $('#random').addEventListener('click', () => { song.tracks.forEach(shuffle); buildInspector(); showSelected(); changed({ now: true }); toast('Every knob shuffled'); });
 
-$('#export').addEventListener('click', () => {
+// Inside a Claude artifact the page is sandboxed: no direct downloads, no fetch to the feed's
+// database, and only plain #names survive in its URL. window.claude is the artifact runtime.
+const inArtifact = typeof window.claude?.use === 'function';
+const SITE_URL = 'https://ghanemja.github.io/equalizer/';
+const fileBase = () => `equalizer-${(song.title || 'beat').toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+// Artifact downloads take MP3 but not WAV, so encode with lamejs, loaded only when needed.
+let lame;
+const loadLame = () => lame ??= new Promise((ok, fail) => {
+  const s = h('script', { src: 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js' });
+  s.onload = () => ok(window.lamejs); s.onerror = () => { lame = null; fail(new Error('MP3 encoder failed to load')); };
+  document.head.append(s);
+});
+function toMp3(left, right, sampleRate) {
+  const pcm = (ch) => { const out = new Int16Array(ch.length); for (let i = 0; i < ch.length; i++) out[i] = Math.max(-1, Math.min(1, ch[i])) * 32767; return out; };
+  const l = pcm(left), r = pcm(right), enc = new window.lamejs.Mp3Encoder(2, sampleRate, 192), parts = [];
+  for (let i = 0; i < l.length; i += 1152) parts.push(enc.encodeBuffer(l.subarray(i, i + 1152), r.subarray(i, i + 1152)));
+  parts.push(enc.flush());
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+if (inArtifact) $('#export').textContent = 'Export MP3';
+$('#export').addEventListener('click', async () => {
   const { left, right, sampleRate } = renderSong(playable(), { sampleRate: 44100 });
+  if (inArtifact) {
+    try {
+      const downloads = await window.claude.use('downloads');
+      if (!downloads) return toast('Saving files is not available here');
+      await loadLame();
+      await downloads.save({ filename: `${fileBase()}.mp3`, data: toMp3(left, right, sampleRate) });
+      toast('MP3 exported');
+    } catch (e) { if (e?.code !== 'declined') toast(e?.message || 'Export failed'); }
+    return;
+  }
   const url = URL.createObjectURL(new Blob([toWav(left, right, sampleRate)], { type: 'audio/wav' }));
-  const a = h('a', { href: url, download: `equalizer-${(song.title || 'beat').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.wav` });
+  const a = h('a', { href: url, download: `${fileBase()}.wav` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast('WAV exported');
@@ -1343,15 +1375,16 @@ async function songFromHash(hash) {
 }
 
 $('#share').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}${await shareHash(song)}`;
-  history.replaceState(null, '', url);
+  // From an artifact, share links point at the public site, which can read a song in its hash.
+  const url = `${inArtifact ? SITE_URL : location.origin + location.pathname}${await shareHash(song)}`;
+  if (!inArtifact) history.replaceState(null, '', url);
   // Phones get the native share sheet (Messages, WhatsApp, ...); everyone else gets the clipboard.
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ title: `${song.title} · equalizer`, text: 'A beat made from math equations', url }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(url); toast('Link copied: anyone can open your beat'); }
-  catch { window.prompt('Copy this link to share your beat:', url); }
+  catch { inArtifact ? toast("Couldn't copy the link") : window.prompt('Copy this link to share your beat:', url); }
 });
 
 // "?" replays the tour; first-time visitors get it once the beat has started.
@@ -1415,7 +1448,9 @@ requestAnimationFrame(frame);
 // The sticky side panels sit just under the top bar, however many rows it wraps to.
 new ResizeObserver(([e]) => document.documentElement.style.setProperty('--console-h', `${Math.round(e.target.getBoundingClientRect().height)}px`)).observe($('.console'));
 
-initFeed({
+// The feed's database can't be reached from an artifact, so it is left out there.
+if (inArtifact) $('#feed').style.display = 'none';
+else initFeed({
   h, toast, slim,
   getSong: () => song,
   loadBeat(shared, beat) {

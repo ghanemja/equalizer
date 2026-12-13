@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The studio also runs as a Claude artifact: there it exports MP3 (artifact downloads don't take WAV), share links point at the GitHub Pages site, and the live feed is hidden because its database can't be reached from the artifact sandbox.
+
 ## 0.1.0
 
 First release.
