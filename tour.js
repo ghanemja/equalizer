@@ -9,6 +9,8 @@ const STEPS = [
   { sel: '#inspector .big-plot', title: 'See what you hear', text: 'The equation drawn over time. The bright part sweeps along as the sound plays.' },
   { sel: '.rhythm-presets', title: 'Let math write the rhythm', text: 'Euclidean, Fibonacci, the golden ratio: one tap fills the ring with a rhythm made from math.' },
   { sel: '#barnav', title: 'One bar at a time', text: 'The circle shows one bar. Pick another, or let it follow the beat.' },
+  { sel: '#mixer', title: 'The mixer', text: 'One channel per sound. Slide its fader, watch it light up as it plays, M mutes, S solos.' },
+  { sel: '#pads', title: 'Play it live', text: 'Hold a pad (or keys 1-4) while it plays: filter, echo, stutter, and build that drops when you let go.' },
   { sel: '#mathbar', title: 'Bring your own math', text: 'Type any equation here (from a textbook, Desmos or LaTeX) and hear it. Add to beat makes it a new ring.' },
   { sel: '.add-btn', title: 'Or pick a preset', text: 'Every preset sound, with a picture of its wave.' },
   { sel: '#feed', title: 'The live feed', text: "Post your beat for everyone, or tap someone else's to hear it and remix it." },

@@ -336,12 +336,12 @@ function buildGrid() {
     mute.addEventListener('click', () => {
       t.mute = !t.mute; paintMute();
       el.classList.toggle('muted', t.mute); label.classList.toggle('muted', t.mute);
-      if (selected === i) buildInspector();
+      paintChannels();
       changed({ now: true });
     });
     const label = h('div', { class: `ring-label${t.mute ? ' muted' : ''}`, 'data-kind': kind, style: `top:${((O.c - radius) / 10).toFixed(2)}%` }, mute, name);
     labels.append(label);
-    const row = { el, label, steps, track: t, index: i, radius, pitch };
+    const row = { el, label, steps, track: t, index: i, radius, pitch, paintMute };
     paintRing(row);
     return row;
   });
@@ -355,6 +355,7 @@ function buildGrid() {
   plots = [];
   paintSilenced();
   paintBarnav();
+  buildMixer();
   markSelected();
 }
 
@@ -452,6 +453,7 @@ function markSelected() {
     r.el.classList.toggle('selected', i === selected);
     r.label.classList.toggle('selected', i === selected);
   });
+  paintChannels();
 }
 
 /** Bar 1 2 3 4 under the orbit, and whether the page turns with the beat. */
@@ -925,6 +927,7 @@ function buildInspector() {
     soloBtn.classList.toggle('on', t.solo);
     soloBtn.setAttribute('aria-pressed', String(t.solo));
     paintSilenced();
+    paintChannels();
     changed({ now: true });
   });
 
@@ -1153,12 +1156,11 @@ function buildInspector() {
     onInput: (v) => { t[key] = v; changed(); },
   }));
   const hz = (v) => (v <= 0 ? 'off' : `${fmt(v)}Hz`);
-  fxKnob('volume', 'gain', 0, 2.5, 'lin', 0.8, (v) => `${Math.round(v * 100)}%`, 'How loud this sound is');
   fxKnob('low-pass', 'lp', 60, 18000, 'off-log', 0, hz, 'Low-pass filter: darker as you turn it down. Off at zero.');
   fxKnob('high-pass', 'hp', 30, 12000, 'off-log', 0, hz, 'High-pass filter: thinner as you turn it up. Off at zero.');
   fxKnob('echo', 'echo', 0, 0.9, 'lin', 0, (v) => `${Math.round(v * 100)}%`, 'Echo feedback');
   fxKnob('pan', 'pan', -1, 1, 'lin', 0, (v) => (Math.abs(v) < 0.02 ? 'C' : `${v < 0 ? 'L' : 'R'}${Math.round(Math.abs(v) * 100)}`), 'Left / right');
-  const fxBox = h('details', { class: 'fold' }, h('summary', {}, h('b', { text: 'Volume & effects' }), h('span', { text: 'filters, echo, pan' })), fx);
+  const fxBox = h('details', { class: 'fold' }, h('summary', {}, h('b', { text: 'Effects' }), h('span', { text: 'filters, echo, pan · volume is on the mixer' })), fx);
   if (t._fxOpen) fxBox.open = true;
   fxBox.addEventListener('toggle', () => { t._fxOpen = fxBox.open; });
 
@@ -1272,8 +1274,9 @@ function drawScope(now) {
 function frame(now) {
   requestAnimationFrame(frame);
   drawScope(now);
-  if (!player.playing) { updateMonitor(null); return; }
+  if (!player.playing) { paintMeters(null); updateMonitor(null); return; }
   const pos = player.position;
+  paintMeters(pos);
   const spb = 60 / song.bpm;
   const barLen = meter().B * spb;
   const loop = song.bars * barLen;
@@ -1700,7 +1703,136 @@ function load(s) {
   showSelected();
 }
 
-// cheat sheet
+
+// --- The deck: a channel strip per sound, and pads you hold for live effects ----------
+
+const FADER_MAX = 2.5;                                          // same range as a track's gain
+const toFader = (g) => Math.sqrt(Math.max(0, g) / FADER_MAX);   // square law: finer near normal levels
+const fromFader = (x) => +(FADER_MAX * x * x).toFixed(3);
+let channels = [];
+
+function buildMixer() {
+  const box = $('#mixer');
+  box.textContent = '';
+  channels = song.tracks.map((t, i) => {
+    const pct = () => `${Math.round((t.gain ?? 0.7) * 100)}%`;
+    const fill = h('i', { class: 'ch-meter' });
+    const fader = h('div', { class: 'ch-fader', role: 'slider', tabindex: '0', 'aria-label': `${t.name} volume`,
+      'aria-valuemin': '0', 'aria-valuemax': String(FADER_MAX * 100), title: 'Drag up or down. Double-click resets.' },
+      h('span', { class: 'ch-slot' }), fill, h('span', { class: 'ch-thumb' }));
+    const paint = () => {
+      fader.style.setProperty('--x', toFader(t.gain ?? 0.7).toFixed(3));
+      fader.setAttribute('aria-valuenow', String(Math.round((t.gain ?? 0.7) * 100)));
+      fader.setAttribute('aria-valuetext', pct());
+      fader.dataset.v = pct();
+    };
+    const setX = (x) => { t.gain = fromFader(Math.min(1, Math.max(0, x))); paint(); changed(); };
+    const fromY = (e) => { const r = fader.getBoundingClientRect(); setX(1 - (e.clientY - r.top - 9) / Math.max(1, r.height - 18)); };
+    fader.addEventListener('pointerdown', (e) => { fader.setPointerCapture(e.pointerId); fader.classList.add('drag'); fromY(e); });
+    fader.addEventListener('pointermove', (e) => { if (fader.hasPointerCapture(e.pointerId)) fromY(e); });
+    const end = () => fader.classList.remove('drag');
+    fader.addEventListener('pointerup', end);
+    fader.addEventListener('lostpointercapture', end);
+    fader.addEventListener('dblclick', () => { t.gain = byId[t.instrument]?.gain ?? 0.7; paint(); changed(); });
+    fader.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: 0.04, ArrowRight: 0.04, ArrowDown: -0.04, ArrowLeft: -0.04, PageUp: 0.15, PageDown: -0.15 }[e.key];
+      if (step) { e.preventDefault(); setX(toFader(t.gain ?? 0.7) + step); }
+      if (e.key === 'Home') { e.preventDefault(); setX(0); }
+      if (e.key === 'End') { e.preventDefault(); setX(1); }
+    });
+    paint();
+    const m = h('button', { class: 'ch-m', text: 'M', title: 'Mute', onclick: () => {
+      t.mute = !t.mute;
+      const r = rows[i];
+      r?.paintMute(); r?.el.classList.toggle('muted', t.mute); r?.label.classList.toggle('muted', t.mute);
+      paintChannels(); changed({ now: true });
+    } });
+    const s = h('button', { class: 'ch-s', text: 'S', title: 'Solo: hear only this', onclick: () => {
+      t.solo = !t.solo;
+      paintSilenced(); paintChannels();
+      if (selected === i) keepScroll(buildInspector);
+      changed({ now: true });
+    } });
+    const name = h('button', { class: 'ch-name', text: t.name, title: `Open ${t.name}`, onclick: () => select(i) });
+    const el = h('div', { class: 'ch', 'data-kind': kindOf(t) }, name, fader, h('div', { class: 'ch-ms' }, m, s));
+    box.append(el);
+    return { el, fill, m, s, track: t, level: 0 };
+  });
+  paintChannels();
+}
+
+function keepScroll(fn) {
+  const box = $('#inspector'), top = box.scrollTop;
+  fn();
+  box.scrollTop = top;
+}
+
+function paintChannels() {
+  const soloing = song.tracks.some((t) => t.solo);
+  channels.forEach((c, i) => {
+    const t = c.track;
+    c.el.classList.toggle('selected', i === selected);
+    c.el.classList.toggle('silenced', !!t.mute || (soloing && !t.solo));
+    c.m.classList.toggle('on', !!t.mute); c.m.setAttribute('aria-pressed', String(!!t.mute));
+    c.s.classList.toggle('on', !!t.solo); c.s.setAttribute('aria-pressed', String(!!t.solo));
+    c.m.setAttribute('aria-label', `Mute ${t.name}`); c.s.setAttribute('aria-label', `Solo ${t.name}`);
+  });
+}
+
+/** Level meters from each sound's own rendered stem at the playhead; the drums also pulse the circle. */
+let pulse = 0;
+function paintMeters(pos) {
+  const stems = player.stems, rate = player.ctx?.sampleRate ?? 44100;
+  const soloing = song.tracks.some((t) => t.solo);
+  let beat = 0;
+  channels.forEach((c, i) => {
+    const t = c.track;
+    const buf = pos != null && stems?.[stemIndex[i]];
+    let lvl = 0;
+    if (buf && buf.length && !t.mute && (!soloing || t.solo)) {
+      const at = Math.floor(pos * rate);
+      let sum = 0;
+      for (let k = 0; k < 512; k++) { const v = buf[(at + k) % buf.length] || 0; sum += v * v; }
+      lvl = Math.min(1, Math.max(0, (20 * Math.log10(Math.sqrt(sum / 512) + 1e-6) + 40) / 40));
+    }
+    c.level = Math.max(lvl, c.level - 0.035);
+    c.fill.style.setProperty('--lvl', c.level.toFixed(3));
+    if (kindOf(t) === 'drums') beat = Math.max(beat, lvl);
+  });
+  pulse = still.matches ? 0 : Math.max(beat * beat, pulse * 0.88);
+  $('#orbit').style.setProperty('--pulse', pulse.toFixed(3));
+}
+
+// Pads: hold for an effect, let go to end it. Keys 1-4 do the same.
+const held = new Set();
+async function padFx(name, on) {
+  if (on === held.has(name)) return;
+  const pad = document.querySelector(`.pad[data-fx="${name}"]`);
+  if (on) held.add(name); else held.delete(name);
+  pad.classList.toggle('on', on);
+  pad.setAttribute('aria-pressed', String(on));
+  $('#orbit').classList.toggle(`fx-${name}`, on);
+  if (on && !player.playing) await play();
+  if (held.has(name) === on) player.fx(name, on, 60 / song.bpm);
+}
+const PAD_KEYS = { Digit1: 'filter', Digit2: 'echo', Digit3: 'stutter', Digit4: 'build' };
+for (const pad of document.querySelectorAll('.pad')) {
+  const name = pad.dataset.fx;
+  pad.setAttribute('aria-pressed', 'false');
+  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); padFx(name, true); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, () => padFx(name, false));
+  pad.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); padFx(name, true); } });
+  pad.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') padFx(name, false); });
+  pad.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+document.addEventListener('keydown', (e) => {
+  const name = PAD_KEYS[e.code];
+  if (!name || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable], [role=slider]')) return;
+  e.preventDefault();
+  padFx(name, true);
+});
+document.addEventListener('keyup', (e) => { const name = PAD_KEYS[e.code]; if (name) padFx(name, false); });
+addEventListener('blur', () => { for (const name of [...held]) padFx(name, false); });
 
 // --- Start ---------------------------------------------------------------------------
 

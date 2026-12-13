@@ -598,13 +598,11 @@ body {
   .brand { margin-right: 0; }
   .pill, .ghost, .cta { height: 38px; }
   .ghost.round { width: 38px; }
-  .mb-title span { display: none; }
   .mb-row .lhs { display: none; }
 }
 /* short or narrow panels: drop the helper lines so the circle keeps its room (the ? tour still explains) */
-@media (max-height: 820px) and (min-width: 700px), (max-width: 1100px) and (min-width: 700px) {
+@media (max-height: 980px) and (min-width: 700px), (max-width: 1100px) and (min-width: 700px) {
   .hint { display: none; }
-  .mathbar:not(:focus-within) .mb-status:not(.ok):not(.bad) { display: none; }
   .barnav .bar { width: 32px; height: 32px; font-size: 13px; }
   .barnav .follow { height: 30px; margin-left: 4px; }
 }
@@ -652,3 +650,113 @@ body {
   .feed-head .btn { width: 100%; }
   .feed-list { grid-template-columns: 1fr; }
 }
+
+/* --- The deck: mixer strips and performance pads, along the bottom like a console --- */
+.stage { grid-template-areas: "orbit card" "deck deck"; grid-template-rows: minmax(0, 1fr) auto; }
+.orbit-wrap { grid-area: orbit; }
+#inspector { grid-area: card; }
+.deck {
+  grid-area: deck; display: flex; gap: 14px; align-items: stretch; min-width: 0;
+  padding: 10px 12px; border-radius: 22px; border: 1px solid #1c1c27;
+  background: linear-gradient(180deg, #121219, #0c0c12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .03);
+}
+.mixer {
+  flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+  scrollbar-width: thin; scrollbar-color: #2a2a3a transparent;
+}
+.ch {
+  flex: none; width: 66px; display: grid; grid-template-rows: auto 1fr auto; gap: 6px; justify-items: center;
+  padding: 6px 4px; border-radius: 14px; border: 1px solid transparent; transition: background .15s, border-color .15s;
+}
+.ch.selected { background: color-mix(in srgb, var(--c) 8%, #101017); border-color: color-mix(in srgb, var(--c) 35%, transparent); }
+.ch.silenced { opacity: .42; }
+.ch-name {
+  max-width: 100%; padding: 2px 6px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  font-size: 12px; font-weight: 600; color: #c9c9d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ch-name::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--c); vertical-align: 1px; box-shadow: 0 0 6px var(--c); }
+.ch.selected .ch-name { color: #fff; }
+.ch-fader {
+  --x: .5; --lvl: 0; position: relative; width: 40px; height: 100%; min-height: 64px; cursor: ns-resize; touch-action: none;
+  border-radius: 10px; outline: none;
+}
+.ch-fader:focus-visible { box-shadow: 0 0 0 2px var(--cyan); }
+.ch-slot { position: absolute; left: 50%; top: 9px; bottom: 9px; width: 4px; margin-left: -2px; border-radius: 2px; background: #07070b; box-shadow: inset 0 0 0 1px #222230; }
+/* the meter: a lit column beside the slot, height = level */
+.ch-meter {
+  position: absolute; left: 4px; bottom: 9px; width: 5px; height: calc((100% - 18px) * var(--lvl)); border-radius: 3px;
+  background: linear-gradient(0deg, var(--c), color-mix(in srgb, var(--c) 55%, #fff));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.ch-thumb {
+  position: absolute; left: 50%; bottom: calc(9px + (100% - 18px) * var(--x)); width: 30px; height: 14px; margin: 0 0 -7px -15px;
+  border-radius: 4px; background: linear-gradient(180deg, #f2f2f8, #a9a9bb); box-shadow: 0 3px 8px -2px #000, inset 0 -2px 0 rgb(0 0 0 / .25);
+}
+.ch-thumb::after { content: ""; position: absolute; left: 5px; right: 5px; top: 50%; height: 2px; margin-top: -1px; background: var(--c); border-radius: 1px; }
+.ch-fader.drag::before, .ch-fader:focus-visible::before {
+  content: attr(data-v); position: absolute; left: 50%; bottom: calc(9px + (100% - 18px) * var(--x) + 12px); transform: translateX(-50%);
+  padding: 2px 6px; border-radius: 6px; background: #000; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; z-index: 2;
+}
+.ch-ms { display: flex; gap: 4px; }
+.ch-ms button {
+  width: 26px; height: 22px; padding: 0; border-radius: 6px; border: 1px solid #2a2a3a; background: #15151d; cursor: pointer;
+  font-size: 11px; font-weight: 700; color: var(--muted);
+}
+.ch-ms button:hover { color: var(--text); border-color: #3c3c52; }
+.ch-ms .ch-m.on { background: #ff5a5a; border-color: #ff5a5a; color: #200; }
+.ch-ms .ch-s.on { background: var(--amber); border-color: var(--amber); color: #201400; }
+:where(.ch-name, .ch-ms button, .pad):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+.pads { flex: none; display: grid; grid-template-columns: repeat(4, 86px); gap: 8px; padding-left: 14px; border-left: 1px solid #1f1f2b; }
+.pad {
+  position: relative; display: grid; align-content: end; justify-items: start; gap: 2px; padding: 10px; text-align: left;
+  border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 30%, #262634); cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #15151e), #101017 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .05), 0 6px 14px -8px #000; transition: transform .06s, box-shadow .12s, background .12s;
+}
+.pad b { font-size: 15px; color: var(--text); }
+.pad small { font-size: 10.5px; line-height: 1.2; color: var(--muted); }
+.pad:hover { border-color: color-mix(in srgb, var(--c) 60%, #262634); }
+.pad.on {
+  transform: translateY(1px) scale(.98); background: var(--c); border-color: var(--c);
+  box-shadow: 0 0 26px -2px var(--c), inset 0 2px 6px rgb(0 0 0 / .25);
+}
+.pad.on b, .pad.on small { color: #0a0a10; }
+
+/* the circle answers the music: it breathes with the drums, and shows which pad is held */
+.core { box-shadow: 0 0 calc(var(--pulse, 0) * 46px) calc(var(--pulse, 0) * 6px) rgb(182 255 60 / .55), 0 18px 40px -16px #000; }
+.core.on { box-shadow: 0 0 calc(18px + var(--pulse, 0) * 46px) calc(var(--pulse, 0) * 8px) rgb(182 255 60 / .55); }
+#rings { transition: filter .25s; }
+.orbit.fx-filter #rings { filter: saturate(.35) brightness(.8) blur(.6px); }
+.orbit.fx-echo #rings { filter: drop-shadow(10px 0 0 rgb(157 123 255 / .25)) drop-shadow(-10px 0 0 rgb(157 123 255 / .18)); }
+.orbit.fx-stutter #rings { animation: stutter .09s steps(2) infinite; }
+.orbit.fx-build #rings { filter: brightness(1.35) contrast(1.1); transition: filter 3s; }
+@keyframes stutter { 50% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .orbit.fx-stutter #rings { animation: none; } }
+
+@media (max-width: 1100px) {
+  .deck { padding: 8px 10px; gap: 10px; border-radius: 18px; }
+  .pads { grid-template-columns: repeat(2, 78px); grid-template-rows: repeat(2, 1fr); padding-left: 10px; gap: 6px; }
+  .pad { padding: 6px 8px; border-radius: 10px; }
+  .pad b { font-size: 13px; }
+  .pad small { display: none; }
+  .ch { width: 58px; }
+}
+@media (max-width: 699px) {
+  .stage { grid-template-areas: "orbit" "deck" "card"; grid-template-rows: auto; }
+  .deck { flex-direction: column; }
+  .mixer { height: 150px; }
+  .pads { grid-template-columns: repeat(4, 1fr); grid-template-rows: none; padding: 10px 0 0; border-left: 0; border-top: 1px solid #1f1f2b; }
+  .pad { height: 64px; }
+}
+@media (min-width: 1300px) { .ch { width: 76px; } }
+
+/* title and examples share one line; the status is one line too, so focusing never resizes the circle */
+.mb-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mb-head .mb-title { flex: none; }
+.mb-head .examples { flex: 1; min-width: 0; }
+.mb-title span { display: none; }
+.mb-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-status.ok, .mb-status.bad { white-space: normal; }
+@media (max-width: 699px) { .mb-head { flex-wrap: wrap; } .mb-head .examples { flex-basis: 100%; } .mb-status { white-space: normal; } }

@@ -414,11 +414,26 @@ export class Player {
   async play(song) {
     if (!this.ctx) {
       this.ctx = new AudioContext();
-      this.master = this.ctx.createGain();
-      this.analyser = this.ctx.createAnalyser();
+      const c = this.ctx;
+      this.master = c.createGain();
+      this.analyser = c.createAnalyser();
       this.analyser.fftSize = 2048;
-      this.master.connect(this.analyser);
-      this.analyser.connect(this.ctx.destination);
+      // Live effects for the performance pads, after the mix: master -> low-pass -> high-pass -> out,
+      // with an echo sent from the filters back into out. They shape what you hear, not the export.
+      this.lp = Object.assign(c.createBiquadFilter(), { type: 'lowpass' });
+      this.lp.frequency.value = 20000; this.lp.Q.value = 0.7;
+      this.hp = Object.assign(c.createBiquadFilter(), { type: 'highpass' });
+      this.hp.frequency.value = 20; this.hp.Q.value = 0.7;
+      this.out = c.createGain();
+      this.send = c.createGain(); this.send.gain.value = 0;
+      this.delay = c.createDelay(4);
+      this.feedback = c.createGain(); this.feedback.gain.value = 0.5;
+      this.wet = c.createGain(); this.wet.gain.value = 0.75;
+      this.master.connect(this.lp).connect(this.hp).connect(this.out);
+      this.hp.connect(this.send).connect(this.delay).connect(this.wet).connect(this.out);
+      this.delay.connect(this.feedback).connect(this.delay);
+      this.out.connect(this.analyser);
+      this.analyser.connect(c.destination);
     }
     await this.ctx.resume();
     this.update(song, true);
@@ -439,7 +454,7 @@ export class Player {
     src.connect(g).connect(this.master);
     const fade = 0.03;
     g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(1, now + fade);
+    g.gain.linearRampToValueAtTime(this.stutterSrc ? 0 : 1, now + fade);
     src.start(now, offset);
     if (this.source) {
       const old = this.source, oldGain = this.gain;
@@ -455,9 +470,56 @@ export class Player {
   }
 
   stop() {
+    for (const name of ['filter', 'echo', 'stutter', 'build']) this.fx(name, false);
     if (!this.source) return;
     this.source.stop();
     this.source = null;
+  }
+
+  /**
+   * Hold a live effect on or let it go. spb is seconds per beat, for effects that keep time.
+   *   filter  - low-pass sweeps down (the "underwater" sound)
+   *   echo    - sends the mix into a dotted-eighth echo; letting go leaves the tail ringing
+   *   stutter - repeats the current eighth note until let go
+   *   build   - high-pass rises over two bars; letting go slams the full mix back in (the drop)
+   */
+  fx(name, on, spb = 0.5) {
+    const c = this.ctx;
+    if (!c) return;
+    const t = c.currentTime;
+    const ramp = (param, v, secs, exp = false) => {
+      param.cancelScheduledValues(t);
+      param.setValueAtTime(param.value, t);
+      if (exp) param.exponentialRampToValueAtTime(v, t + secs); else param.linearRampToValueAtTime(v, t + secs);
+    };
+    if (name === 'filter') {
+      ramp(this.lp.frequency, on ? 380 : 20000, on ? 0.35 : 0.12, true);
+      ramp(this.lp.Q, on ? 7 : 0.7, 0.2);
+    } else if (name === 'echo') {
+      if (on) { this.delay.delayTime.setValueAtTime(Math.min(3.9, 0.75 * spb), t); ramp(this.feedback.gain, 0.55, 0.02); }
+      ramp(this.send.gain, on ? 0.9 : 0, on ? 0.02 : 0.06);
+    } else if (name === 'build') {
+      ramp(this.hp.frequency, on ? 2200 : 20, on ? 8 * spb : 0.01, true);
+      ramp(this.out.gain, on ? 0.75 : 1, on ? 8 * spb : 0.01);
+    } else if (name === 'stutter') {
+      if (on && this.source && !this.stutterSrc) {
+        const slice = spb / 2;
+        const from = Math.floor(this.position / slice) * slice;
+        const src = c.createBufferSource();
+        src.buffer = this.source.buffer;
+        src.loop = true;
+        src.loopStart = from;
+        src.loopEnd = Math.min(src.buffer.duration, from + slice);
+        src.connect(this.master);
+        src.start(t, from);
+        this.stutterSrc = src;
+        ramp(this.gain.gain, 0, 0.008);
+      } else if (!on && this.stutterSrc) {
+        this.stutterSrc.stop(t + 0.008);
+        this.stutterSrc = null;
+        if (this.gain) ramp(this.gain.gain, 1, 0.008);
+      }
+    }
   }
 
   set volume(v) { if (this.master) this.master.gain.value = v; }

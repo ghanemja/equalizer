@@ -60,7 +60,10 @@
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
       <form class="mathbar" id="mathbar" autocomplete="off">
-        <label class="mb-title" for="my-eq">Your own sound <span>Type any equation and hear it</span></label>
+        <div class="mb-head">
+          <label class="mb-title" for="my-eq">Your own sound <span>Type any equation and hear it</span></label>
+          <div class="vars-inline examples" id="my-try"><span>Try</span></div>
+        </div>
         <div class="mb-row">
           <span class="lhs"><i>f</i>(<i>τ</i>) =</span>
           <input id="my-eq" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="sin(2π f τ) · e^(−4τ)">
@@ -68,11 +71,20 @@
           <button class="cta" id="my-add" type="submit">Add to beat</button>
         </div>
         <p class="mb-status" id="my-status" role="status">τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.</p>
-        <div class="vars-inline examples" id="my-try"><span>Try</span></div>
       </form>
     </section>
 
     <section class="card" id="inspector" aria-label="Selected sound"></section>
+
+    <section class="deck" id="deck" aria-label="Mixer and live effects">
+      <div class="mixer" id="mixer" role="group" aria-label="Mixer: one channel per sound"></div>
+      <div class="pads" id="pads" role="group" aria-label="Live effects: hold a pad">
+        <button class="pad" data-fx="filter" style="--c: var(--cyan)"><b>Filter</b><small>hold · 1</small></button>
+        <button class="pad" data-fx="echo" style="--c: var(--violet)"><b>Echo</b><small>hold · 2</small></button>
+        <button class="pad" data-fx="stutter" style="--c: var(--amber)"><b>Stutter</b><small>hold · 3</small></button>
+        <button class="pad" data-fx="build" style="--c: var(--lime)"><b>Build</b><small>let go to drop · 4</small></button>
+      </div>
+    </section>
   </main>
 
   <dialog class="sheet" id="add-dialog" aria-labelledby="add-heading">

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The deck: a mixer along the bottom with a fader, level meter, mute and solo for every sound, and four performance pads you hold for live effects (filter, echo, stutter, build-and-drop; keys 1-4). The circle pulses with the drums. Pad effects shape what you hear live, not the export.
+
 - Two-panel layout: the beat and the selected sound each get a full-height panel; the sound panel scrolls on its own, and the two panels hold down to 700px wide.
 - Inter replaces Space Grotesk and most of the monospace; monospace stays only where you type code.
 
