@@ -29,54 +29,35 @@
     <div class="transport">
       <button class="btn play" id="play" aria-label="Play" title="Play / stop (space)"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg><span id="play-label">Play</span></button>
       <label class="lcd song"><span>Song</span><select id="song"></select></label>
-      <label class="lcd"><span>Tempo</span><input id="bpm" type="number" min="40" max="220" step="1" value="120" aria-label="Tempo in BPM"></label>
-      <label class="lcd"><span>Bars</span><select id="bars"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
-      <label class="lcd" title="Beats in each bar: 4 is the usual 4/4, 3 a waltz, 5 or 7 an odd-time groove"><span>Beats/bar</span><select id="beats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-      <label class="lcd" title="Squares in each beat of the grid: 4 is sixteenth notes, 3 triplets, 2 eighths, 1 one per beat"><span>Squares/beat</span><select id="steps"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
+      <label class="lcd bpm"><span>Tempo</span><input id="bpm" type="number" min="40" max="220" step="1" value="120" aria-label="Tempo in BPM"></label>
+      <details class="groove" id="groove">
+        <summary class="lcd"><span>Groove</span><span id="groove-sum" class="sum">4 bars · 4/4</span></summary>
+        <div class="groove-panel">
+          <label class="field"><span>Bars in the loop</span><select id="bars"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
+          <label class="field"><span>Beats in a bar</span><select id="beats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+          <p class="small">4 is the usual feel, 3 a waltz, 5 or 7 an odd-time groove.</p>
+          <label class="field"><span>Squares in a beat</span><select id="steps"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
+          <p class="small">4 gives sixteenth notes, 3 triplets (a swingy shuffle), 2 eighths.</p>
+          <button class="mini-btn" id="random" type="button">Shuffle every knob</button>
+        </div>
+      </details>
       <div class="lcd time"><span>Time</span><output id="clock">0:00.0</output></div>
     </div>
 
     <div class="actions">
       <label class="vol" title="Master volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Master volume"></label>
-      <button class="btn text" id="random" title="Randomize every sound's knobs">Shuffle</button>
       <button class="btn text" id="export">Export WAV</button>
       <button class="btn text accent" id="share">Share</button>
       <button class="btn icon" id="help-btn" aria-label="Show the tour" title="Show me around">?</button>
     </div>
   </header>
 
-  <main class="layout">
-    <section class="inspector" id="inspector" aria-label="Selected sound"></section>
-
-   <div class="col-main">
-    <section class="lab" aria-label="Equation lab">
-      <div class="lab-head">
-        <h2>Equation lab</h2>
-        <p>Paste any equation and hear how it sounds. <i>τ</i> is time since the note started, <i>f</i> is its pitch.</p>
-      </div>
-      <div class="lab-row">
-        <label class="lab-eq"><span class="lab-fx"><i>f</i>(<i>τ</i>) =</span><input id="lab-eq" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Equation to try" value="sin(TAU*f*tau) * exp(-tau*4)"></label>
-        <label class="lcd small"><span>Note</span><select id="lab-note" aria-label="Note"><option>C2</option><option>E2</option><option>A2</option><option>C3</option><option>E3</option><option selected>A3</option><option>C4</option><option>E4</option><option>A4</option><option>C5</option><option>E5</option><option>A5</option><option>C6</option></select></label>
-        <label class="lcd small"><span>Length</span><select id="lab-len" aria-label="Length in seconds"><option value="0.5">0.5 s</option><option value="1" selected>1 s</option><option value="2">2 s</option><option value="4">4 s</option></select></label>
-        <button class="btn play-lab" id="lab-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Hear it</button>
-        <button class="btn accent" id="lab-add">+ Add to beat</button>
-      </div>
-      <div class="lab-status" id="lab-status" role="status"></div>
-      <div class="lab-examples" id="lab-examples"><span>Try:</span></div>
-      <canvas id="lab-plot" aria-label="Plot of the equation"></canvas>
-    </section>
-
-    <section class="screen" aria-label="Visualizer">
-      <canvas id="scope"></canvas>
-      <div class="screen-overlay">
-        <div class="now" id="now-name">Kick</div>
-        <div class="formula" id="now-eq" aria-live="polite"></div>
-      </div>
-    </section>
-
+  <main class="studio">
     <section class="seq-panel" aria-label="Step sequencer">
       <div class="grid" id="grid"></div>
     </section>
+
+    <section class="editor" id="inspector" aria-label="Selected sound"></section>
 
     <section class="feed" id="feed" aria-label="Live feed">
       <div class="feed-head">
@@ -93,10 +74,9 @@
       </div>
     </section>
 
-
     <section class="cheats" id="cheats">
       <details>
-        <summary>The math, explained</summary>
+        <summary>How the math works</summary>
         <div class="cheat-grid">
           <div>
             <h3>Every sound is an equation</h3>
@@ -119,15 +99,6 @@
         </div>
       </details>
     </section>
-   </div>
-
-    <aside class="monitor" aria-label="Math monitor">
-      <div class="monitor-head">
-        <h2>Math monitor</h2>
-        <p>Every sound's equation, plotted over time since its note started. The bright part is playing right now.</p>
-      </div>
-      <div class="plots" id="plots"></div>
-    </aside>
   </main>
 
   <dialog class="post-dialog" id="post-dialog" aria-labelledby="post-heading">

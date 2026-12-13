@@ -39,7 +39,8 @@ let selected = 0;        // selected track index
 let picked = null;       // { track, token } picked step in a note row
 let rows = [];           // per track: { el, cells, vu, track }
 let stemIndex = [];      // song track index -> index in rendered stems
-let plots = [];          // math monitor: per track { el, canvas, label, cache }
+let plots = [];          // per track: its row's small plot { el, canvas, cache, track }
+let selPlot = null;      // the editor's big plot of the selected sound
 let triggerCache = null; // per track: when it fires in the loop
 
 // --- Song state ---------------------------------------------------------------------
@@ -239,31 +240,6 @@ function voiceSamples(t, count, seconds) {
   return out;
 }
 
-function drawWave(canvas, t) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = canvas.clientWidth * dpr || 600;
-  canvas.height = canvas.clientHeight * dpr || 140;
-  const g = canvas.getContext('2d');
-  const { width: w, height: hgt } = canvas;
-  g.clearRect(0, 0, w, hgt);
-  const color = getComputedStyle(canvas).getPropertyValue('--c').trim() || '#00e5ff';
-  g.strokeStyle = '#1d1d28';
-  g.beginPath(); g.moveTo(0, hgt / 2); g.lineTo(w, hgt / 2); g.stroke();
-  if (problem(t)) return;
-  const secs = { drums: 0.5, fx: 0.5, bass: 0.8, keys: 1, pads: 1.5 }[kindOf(t)];
-  const per = 6;
-  const s = voiceSamples(t, w * per, secs);
-  g.fillStyle = color;
-  g.shadowColor = color;
-  g.shadowBlur = 6;
-  for (let x = 0; x < w; x++) {
-    let lo = Infinity, hi = -Infinity;
-    for (let k = 0; k < per; k++) { const v = s[x * per + k]; if (v < lo) lo = v; if (v > hi) hi = v; }
-    const y1 = hgt / 2 - hi * hgt * 0.42, y2 = hgt / 2 - lo * hgt * 0.42;
-    g.fillRect(x, y1, 1, Math.max(1, y2 - y1));
-  }
-}
-
 // --- The step grid ------------------------------------------------------------------
 
 // The grid's shape: B beats per bar (time signature) and G squares per beat (3 = triplets).
@@ -304,7 +280,7 @@ function buildGrid() {
   for (const r of rows) grid.append(r.el);
   paintSilenced();
 
-  // add a sound
+  // add a sound: write your own equation, or start from a preset
   const add = instrumentSelect(null, (id) => {
     if (!id) return;
     const t = makeTrack(id);
@@ -314,13 +290,16 @@ function buildGrid() {
     select(song.tracks.length - 1);
     buildGrid(); changed({ now: true });
   });
-  add.prepend(new Option('+ Add a sound…', ''));
+  add.prepend(new Option('Add a preset sound…', ''));
   add.value = '';
+  add.setAttribute('aria-label', 'Add a preset sound');
   if (song.tracks.length < 16) {
-    grid.append(h('div', { class: 'row add-row' }, h('div', { class: 'head' }, add), h('div', { class: 'hint', text: 'Every sound is an equation. Pick one to add a row.' }), h('div')));
+    grid.append(h('div', { class: 'row add-row' },
+      h('div', { class: 'head' }, h('button', { class: 'btn accent new-sound', text: '+ New sound', title: 'Write your own equation', onclick: newSound })),
+      h('div', { class: 'hint' }, add, h('span', { text: 'Every sound is an equation: write one, or start from a preset.' })), h('div')));
   }
   grid.append(h('div', { class: 'playhead', id: 'playhead' }));
-  buildMonitor();
+  plots = rows.map((r) => r.plot);
   markSelected();
 }
 
@@ -341,8 +320,9 @@ function paintSilenced() {
 function buildRow(t, i) {
   const kind = kindOf(t);
   const el = h('div', { class: `row track${t.mute ? ' muted' : ''}`, 'data-kind': kind });
-  const name = h('button', { class: 'row-name', title: 'Edit this sound', 'aria-label': `Select ${t.name}`, onclick: () => select(i) },
-    t.name, h('small', { text: soundName(t).replace(/^.*? · /, '') }));
+  const spark = h('canvas', { class: 'spark', 'aria-hidden': 'true' });
+  const name = h('button', { class: 'row-name', title: `${soundName(t)}: click to edit`, 'aria-label': `Select ${t.name}`, onclick: () => select(i) },
+    h('span', { class: 'nm', text: t.name }), spark);
   const mute = h('button', { class: 'chip mute', 'aria-label': `Mute ${t.name}` });
   const paintMute = () => {
     mute.classList.toggle('on', !!t.mute);
@@ -351,7 +331,7 @@ function buildRow(t, i) {
     mute.innerHTML = t.mute ? ICONS.muted : ICONS.sound;
   };
   paintMute();
-  mute.addEventListener('click', () => { t.mute = !t.mute; paintMute(); el.classList.toggle('muted', t.mute); plots[i]?.el.classList.toggle('muted', t.mute); changed({ now: true }); });
+  mute.addEventListener('click', () => { t.mute = !t.mute; paintMute(); el.classList.toggle('muted', t.mute); changed({ now: true }); });
   const del = h('button', { class: 'chip del', title: `Remove ${t.name}`, 'aria-label': `Remove ${t.name}`, text: '×', onclick: () => removeTrack(i) });
 
   const cells = h('div', { class: 'cells' });
@@ -361,7 +341,7 @@ function buildRow(t, i) {
   gain.addEventListener('input', () => { t.gain = +gain.value; gainTitle(); changed(); });
   const vu = h('i');
   el.append(h('div', { class: 'head' }, h('span', { class: 'dot' }), name, mute, del), cells, h('div', { class: 'tail' }, gain, h('div', { class: 'vu' }, vu)));
-  const row = { el, cells, vu, track: t, index: i };
+  const row = { el, cells, vu, track: t, index: i, plot: { el, canvas: spark, label: null, cache: null, track: t, spark: true } };
   drawCells(row);
   return row;
 }
@@ -433,7 +413,6 @@ function select(i) {
 
 function markSelected() {
   rows.forEach((r, i) => r.el.classList.toggle('selected', i === selected));
-  plots.forEach((p, i) => p.el.classList.toggle('selected', i === selected));
 }
 
 // --- Math monitor: every sound's equation, plotted and animated ---------------------
@@ -447,21 +426,6 @@ function freqName(f) {
 function defaultFreq(t) {
   const first = tokensOf(t).toks.find(isNote);
   return (first && noteToFreq(first.split('+')[0])) || noteToFreq(t.note ?? 'A2');
-}
-
-function buildMonitor() {
-  const box = $('#plots');
-  box.textContent = '';
-  plots = song.tracks.map((t, i) => {
-    const label = h('span');
-    const canvas = h('canvas', { 'aria-hidden': 'true' });
-    const el = h('button', { class: `plot${t.mute ? ' muted' : ''}`, 'data-kind': kindOf(t), title: `Edit ${t.name}`, onclick: () => select(i) },
-      h('div', { class: 'plot-top' }, h('span', { class: 'dot' }), h('b', { text: t.name }), label),
-      h('div', { class: 'plot-eq' }, h('i', { text: 'f(τ)' }), ' = ', prettyEq(t.equation, t.params)),
-      canvas);
-    box.append(el);
-    return { el, canvas, label, cache: null, track: t };
-  });
 }
 
 // --- Math plots: graph paper, axes, ticks, labels, and the curve -------------------
@@ -552,35 +516,54 @@ function renderPlot(canvas, samples, secs, color) {
   g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText('f(τ)', x0 + 6 * dpr, yT - 8 * dpr);
 
-  // the curve: a shaded envelope band plus its upper and lower edges
-  const drawCurve = (ctx, alpha, glow) => {
-    if (!samples) return;
-    const cols = Math.max(1, Math.round(x1 - x0));
-    const hi = new Float32Array(cols), lo = new Float32Array(cols);
-    for (let c = 0; c < cols; c++) {
-      const a = Math.floor((c / cols) * samples.length), b = Math.max(a + 1, Math.floor(((c + 1) / cols) * samples.length));
-      let mn = Infinity, mx = -Infinity;
-      for (let i = a; i < b; i++) { const v = samples[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
-      hi[c] = ym - mx * amp; lo[c] = ym - mn * amp;
-    }
-    ctx.save();
-    ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, hgt); ctx.clip();
-    ctx.globalAlpha = alpha * 0.22; ctx.fillStyle = color;
-    ctx.beginPath(); ctx.moveTo(x0, hi[0]);
-    for (let c = 1; c < cols; c++) ctx.lineTo(x0 + c, hi[c]);
-    for (let c = cols - 1; c >= 0; c--) ctx.lineTo(x0 + c, lo[c]);
-    ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.6 * dpr; ctx.lineJoin = 'round';
-    if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 8 * dpr; }
-    for (const edge of [hi, lo]) {
-      ctx.beginPath(); ctx.moveTo(x0, edge[0]);
-      for (let c = 1; c < cols; c++) ctx.lineTo(x0 + c, edge[c]);
-      ctx.stroke();
-    }
-    ctx.restore();
-  };
-  drawCurve(g, 0.45, false);
-  drawCurve(bright.getContext('2d'), 1, true);
+  const box = { x0, x1, ym, amp, hgt, dpr, color };
+  drawEnvelope(g, samples, box, 0.45, false);
+  drawEnvelope(bright.getContext('2d'), samples, box, 1, true);
+  return { w, hgt, dpr, x0, x1, yT, yB, ym, amp, secs, samples, bg, bright, color };
+}
+
+/** The curve: a shaded envelope band plus its upper and lower edges. */
+function drawEnvelope(ctx, samples, { x0, x1, ym, amp, hgt, dpr, color }, alpha, glow) {
+  if (!samples) return;
+  const cols = Math.max(1, Math.round(x1 - x0));
+  const hi = new Float32Array(cols), lo = new Float32Array(cols);
+  for (let c = 0; c < cols; c++) {
+    const a = Math.floor((c / cols) * samples.length), b = Math.max(a + 1, Math.floor(((c + 1) / cols) * samples.length));
+    let mn = Infinity, mx = -Infinity;
+    for (let i = a; i < b; i++) { const v = samples[i]; if (v < mn) mn = v; if (v > mx) mx = v; }
+    hi[c] = ym - mx * amp; lo[c] = ym - mn * amp;
+  }
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, hgt); ctx.clip();
+  ctx.globalAlpha = alpha * 0.22; ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(x0, hi[0]);
+  for (let c = 1; c < cols; c++) ctx.lineTo(x0 + c, hi[c]);
+  for (let c = cols - 1; c >= 0; c--) ctx.lineTo(x0 + c, lo[c]);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1.6 * dpr; ctx.lineJoin = 'round';
+  if (glow) { ctx.shadowColor = color; ctx.shadowBlur = 8 * dpr; }
+  for (const edge of [hi, lo]) {
+    ctx.beginPath(); ctx.moveTo(x0, edge[0]);
+    for (let c = 1; c < cols; c++) ctx.lineTo(x0 + c, edge[c]);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** A row's small plot: just the curve and its zero line, no paper or labels. Same shape as renderPlot's result. */
+function renderSpark(canvas, samples, secs, color) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), hgt = Math.max(1, Math.round(canvas.clientHeight * dpr));
+  canvas.width = w; canvas.height = hgt;
+  const x0 = 0, x1 = w, yT = 1, yB = hgt - 1, ym = hgt / 2, amp = (hgt / 2) * 0.82;
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = hgt; return c; };
+  const bg = mk(), bright = mk();
+  const g = bg.getContext('2d');
+  g.fillStyle = 'rgba(120,180,255,0.12)';
+  g.fillRect(0, Math.round(ym), w, Math.max(1, dpr));
+  const box = { x0, x1, ym, amp, hgt, dpr, color };
+  drawEnvelope(g, samples, box, 0.55, false);
+  drawEnvelope(bright.getContext('2d'), samples, box, 1, true);
   return { w, hgt, dpr, x0, x1, yT, yB, ym, amp, secs, samples, bg, bright, color };
 }
 
@@ -599,7 +582,7 @@ function drawPlot(canvas, c, tau) {
   g.restore();
   const v = c.samples ? c.samples[Math.min(c.samples.length - 1, Math.floor((tau / c.secs) * c.samples.length))] : 0;
   g.fillStyle = '#fff'; g.shadowColor = c.color; g.shadowBlur = 12 * c.dpr;
-  g.beginPath(); g.arc(x, c.ym - v * c.amp, 3.5 * c.dpr, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(x, c.ym - v * c.amp, (c.hgt < 60 * c.dpr ? 2.2 : 3.5) * c.dpr, 0, Math.PI * 2); g.fill();
   g.shadowBlur = 0;
 }
 
@@ -633,9 +616,9 @@ function curveFor(p, t, f) {
   const key = `${t.equation}|${JSON.stringify(t.params)}|${f}|${p.canvas.clientWidth}x${p.canvas.clientHeight}|${song.bpm}`;
   if (p.cache?.key === key) return p.cache;
   const secs = PLOT_SECONDS[kindOf(t)];
-  const samples = sampleCurve(t.equation, t.params, f, secs, Math.max(400, p.canvas.clientWidth * 8));
+  const samples = sampleCurve(t.equation, t.params, f, secs, Math.max(p.spark ? 200 : 400, p.canvas.clientWidth * (p.spark ? 4 : 8)));
   const color = getComputedStyle(p.el).getPropertyValue('--c').trim() || '#00e5ff';
-  p.cache = { key, ...renderPlot(p.canvas, samples, secs, color) };
+  p.cache = { key, ...(p.spark ? renderSpark : renderPlot)(p.canvas, samples, secs, color) };
   return p.cache;
 }
 
@@ -647,27 +630,47 @@ function computeTriggers() {
   });
 }
 
+/** The trigger sounding at loop position pos for track i, if any. */
+function hitFor(i, pos) {
+  if (pos == null) return null;
+  let hit = null;
+  for (const tr of triggerCache?.[i] ?? []) {
+    if (tr.time > pos) break;
+    if (pos < tr.end + 0.004) hit = tr;
+  }
+  return hit;
+}
+
+function paintPlot(p, t, hit, pos) {
+  const f = hit ? hit.notes[0] : defaultFreq(t);
+  const c = curveFor(p, t, f);
+  const tau = hit ? pos - hit.time : null;
+  drawPlot(p.canvas, c, tau);
+  p.el.classList.toggle('hit', tau != null && tau < 0.09);
+  return { f, c, tau };
+}
+
+// "Hear it" in the editor: one note of the selected sound, swept along its big plot.
+let preview = null, previewCtx = null, previewSrc = null;
+
+/** Every row's small plot, and the editor's big one, with the bright part following the sound. */
 function updateMonitor(pos) {
-  if (!plots.length) return;
   if (pos != null && !triggerCache) computeTriggers();
   plots.forEach((p, i) => {
     const t = song.tracks[i];
-    if (!t || p.track !== t) return;
-    let hit = null;
-    if (pos != null) {
-      for (const tr of triggerCache[i] ?? []) {
-        if (tr.time > pos) break;
-        if (pos < tr.end + 0.004) hit = tr;
-      }
-    }
-    const f = hit ? hit.notes[0] : defaultFreq(t);
-    const c = curveFor(p, t, f);
-    const tau = hit ? pos - hit.time : null;
-    drawPlot(p.canvas, c, tau);
-    p.el.classList.toggle('hit', tau != null && tau < 0.09);
-    const status = tau != null ? `τ ${tau.toFixed(2)}s${isMelodic(t) ? ` · ${freqName(f)}` : ''}` : `${c.secs}s window`;
-    if (p.label.textContent !== status) p.label.textContent = status;
+    if (t && p.track === t) paintPlot(p, t, hitFor(i, pos), pos);
   });
+  const t = song.tracks[selected];
+  if (!selPlot || !t || selPlot.track !== t) return;
+  let hit = hitFor(selected, pos), at = pos;
+  if (preview) {
+    const tau = preview.ctx.currentTime - preview.start;
+    if (tau > preview.len) preview = null;
+    else { hit = { time: 0, notes: [preview.f] }; at = tau; }
+  }
+  const { f, c, tau } = paintPlot(selPlot, t, hit, at);
+  const status = tau != null ? `τ = ${tau.toFixed(2)} s${isMelodic(t) || preview ? ` · ${freqName(f)} (${Math.round(f)} Hz)` : ''}` : `Plotted over ${c.secs} s at ${freqName(f)}`;
+  if (selPlot.label.textContent !== status) selPlot.label.textContent = status;
 }
 
 // --- Inspector ----------------------------------------------------------------------
@@ -677,21 +680,20 @@ function buildInspector() {
   box.textContent = '';
   const t = song.tracks[selected];
   if (!t) {
-    box.append(h('div', { class: 'insp-card' }, h('h2', { text: 'No sounds yet' }), h('p', { class: 'small', text: 'Add a sound with the menu under the grid.' })));
+    selPlot = null;
+    box.append(h('div', { class: 'ed-empty' }, h('h2', { text: 'No sounds yet' }), h('p', { class: 'small', text: 'Tap + New sound under the grid to write one, or add a preset.' })));
     return;
   }
   const kind = kindOf(t);
   box.dataset.kind = kind;
-  const refresh = () => { drawWave(wave, t); showSelected(); };
+  const refresh = () => showSelected();
 
   // 1. Sound
   const nameInput = h('input', { type: 'text', value: t.name, maxlength: 24, 'aria-label': 'Name' });
   nameInput.addEventListener('input', () => {
     t.name = nameInput.value;
     const r = rows[selected];
-    if (r) r.el.querySelector('.row-name').firstChild.textContent = t.name;
-    const pb = plots[selected]?.el.querySelector('b');
-    if (pb) pb.textContent = t.name;
+    if (r) r.el.querySelector('.row-name .nm').textContent = t.name;
     showSelected(); changed();
   });
   const soundPick = instrumentSelect(t, (id) => {
@@ -703,7 +705,6 @@ function buildInspector() {
     picked = null;
     buildGrid(); buildInspector(); showSelected(); changed({ now: true });
   });
-  const wave = h('canvas', { class: 'wave', 'aria-hidden': 'true' });
   const knobs = h('div', { class: 'knobs' });
   for (const k of Object.keys(t.params)) {
     const [min, max] = rangeOf(t, k);
@@ -723,19 +724,6 @@ function buildInspector() {
     paintSilenced();
     changed({ now: true });
   });
-  const soundCard = h('section', { class: 'insp-card', 'data-kind': kind },
-    h('h2', {}, h('span', { class: 'n', text: '1' }), 'Sound'),
-    h('div', { class: 'row2' },
-      h('label', { class: 'field' }, h('span', { text: 'Name' }), nameInput),
-      h('label', { class: 'field' }, h('span', { text: 'Sound' }), soundPick)),
-    wave,
-    Object.keys(t.params).length ? h('p', { class: 'small', text: 'Each knob is a number in the equation. Drag up or down, double-click to reset.' }) : null,
-    knobs,
-    h('div', { class: 'btn-row' },
-      h('button', { class: 'mini-btn', text: 'Shuffle knobs', onclick: () => { shuffle(t); buildInspector(); showSelected(); changed({ now: true }); } }),
-      soloBtn,
-      h('button', { class: 'mini-btn danger', text: 'Remove sound', onclick: () => removeTrack(selected) })));
-
   // 2. The math
   const eq = h('textarea', { class: 'eq', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', rows: 4, 'aria-label': 'Equation' });
   eq.value = t.equation;
@@ -762,8 +750,6 @@ function buildInspector() {
     const r = interpret(eq.value, Object.keys(t.params));
     t.equation = r.equation;
     paintReadAs(r);
-    const pe = plots[selected]?.el.querySelector('.plot-eq');
-    if (pe) pe.replaceChildren(h('i', { text: 'f(τ)' }), ' = ', prettyEq(t.equation, t.params));
     validate(); refresh(); changed();
   });
   const insert = (text) => {
@@ -775,12 +761,6 @@ function buildInspector() {
   const chips = h('div', { class: 'vars-inline' },
     ...['tau', 'f', 't', 'beat', 'r'].map((v) => h('button', { text: v, title: VARIABLES[v], onclick: () => insert(v) })),
     ...['sin(TAU*f*tau)', 'exp(-tau*8)', 'noise()', 'saw(f*tau)'].map((v) => h('button', { text: v, onclick: () => insert(v) })));
-  const mathCard = h('section', { class: 'insp-card', 'data-kind': kind },
-    h('h2', {}, h('span', { class: 'n', text: '2' }), 'The math'),
-    h('p', { class: 'sub', text: 'This equation is the sound wave. Edit it and hear the change.' }),
-    eq, err, readAsLine,
-    h('div', { class: 'field' }, h('span', { text: 'Insert' }), chips),
-    h('p', { class: 'small', text: 'tau is the time since the note started, f is its pitch. Paste math as you would write it (2πft, e^{-3t}, x², LaTeX) and it is read for you. Unknown names can become knobs.' }));
   validate();
 
   // 3. Rhythm & effects
@@ -893,17 +873,42 @@ function buildInspector() {
   fxKnob('echo', 'echo', 0, 0.9, 'lin', 0, (v) => `${Math.round(v * 100)}%`, 'Echo feedback');
   fxKnob('pan', 'pan', -1, 1, 'lin', 0, (v) => (Math.abs(v) < 0.02 ? 'C' : `${v < 0 ? 'L' : 'R'}${Math.round(Math.abs(v) * 100)}`), 'Left / right');
 
-  const rhythmCard = h('section', { class: 'insp-card', 'data-kind': kind },
-    h('h2', {}, h('span', { class: 'n', text: '3' }), 'Rhythm & effects'),
-    h('label', { class: 'field' }, h('span', { text: 'Each square is a' }), rate),
-    h('div', { class: 'field' }, h('span', { text: 'Math rhythm' }), rhythmPick, rhythmPresets, rhythmInputs, rhythmErr),
-    noteEditor,
-    fx,
-    h('details', { class: 'adv' }, h('summary', { text: 'Edit the pattern as text' }), patternInput,
-      h('p', { class: 'small', text: isMelodic(t) ? 'Notes like C3, chords like C3+E3+G3, . to wait, - to stop.' : 'x plays, . waits.' })));
+  // Assemble: name and actions, then the equation beside its plot, then rhythm and effects.
+  const plotCanvas = h('canvas', { class: 'big-plot', role: 'img', 'aria-label': `Plot of ${t.name}'s equation over time` });
+  const plotLabel = h('span', { class: 'plot-status' });
+  selPlot = { el: box, canvas: plotCanvas, label: plotLabel, cache: null, track: t };
+  const hear = h('button', { class: 'btn hear', title: 'Play one note of this sound', onclick: hearSelected });
+  hear.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Hear it';
 
-  box.append(soundCard, mathCard, rhythmCard);
-  requestAnimationFrame(() => drawWave(wave, t));
+  const examples = !byId[t.instrument] ? h('div', { class: 'vars-inline examples' }, h('span', { text: 'Start from' }),
+    ...LAB_EXAMPLES.map(([label, ex]) => h('button', { text: label, title: ex, onclick: () => { eq.value = ex; eq.dispatchEvent(new Event('input')); hearSelected(); } }))) : null;
+
+  box.append(
+    h('div', { class: 'ed-head' },
+      h('span', { class: 'dot' }),
+      h('label', { class: 'field name' }, h('span', { text: 'Name' }), nameInput),
+      h('label', { class: 'field' }, h('span', { text: 'Sound' }), soundPick),
+      h('div', { class: 'btn-row' }, hear, soloBtn,
+        h('button', { class: 'mini-btn', text: 'Shuffle knobs', onclick: () => { shuffle(t); buildInspector(); showSelected(); changed({ now: true }); } }),
+        h('button', { class: 'mini-btn danger', text: 'Remove', onclick: () => removeTrack(selected) }))),
+    h('div', { class: 'ed-main' },
+      h('div', { class: 'ed-math' },
+        h('label', { class: 'eqline' }, h('span', { class: 'fx' }, h('i', { text: 'f' }), '(', h('i', { text: 'τ' }), ') ='), eq),
+        err, readAsLine, examples,
+        h('div', { class: 'insert' }, h('span', { text: 'Insert' }), chips),
+        Object.keys(t.params).length ? h('p', { class: 'small', text: 'Each knob is a number in the equation. Drag up or down, double-click to reset.' }) : h('p', { class: 'small', text: 'Use a name like decay in the equation and it can become a knob.' }),
+        knobs),
+      h('div', { class: 'ed-plot' }, plotCanvas,
+        h('div', { class: 'plot-foot' }, plotLabel, h('span', {}, h('i', { text: 'τ' }), ' is time since the note started, ', h('i', { text: 'f' }), ' its pitch')))),
+    h('div', { class: 'ed-lower' },
+      h('div', { class: 'ed-card' }, h('h3', { text: 'Rhythm' }),
+        h('label', { class: 'field' }, h('span', { text: 'Each square is a' }), rate),
+        h('div', { class: 'field' }, h('span', { text: 'Math rhythm' }), rhythmPick, rhythmPresets, rhythmInputs, rhythmErr),
+        noteEditor,
+        h('details', { class: 'adv' }, h('summary', { text: 'Edit the pattern as text' }), patternInput,
+          h('p', { class: 'small', text: isMelodic(t) ? 'Notes like C3, chords like C3+E3+G3, . to wait, - to stop.' : 'x plays, . waits.' }))),
+      h('div', { class: 'ed-card' }, h('h3', { text: 'Effects' }), fx)));
+  validate();
 }
 
 function shuffle(t) {
@@ -914,42 +919,17 @@ function shuffle(t) {
   }
 }
 
-/** Big equation on the screen, colored by token type. Built from text nodes only. */
+/** Tint the page's accents with the selected sound's colour. */
 function showSelected() {
   const t = song.tracks[selected];
-  const eq = $('#now-eq');
-  eq.textContent = '';
-  if (!t) { $('#now-name').textContent = 'No sounds'; return; }
-  $('#now-name').textContent = `${t.name} · f(t) =`;
+  if (!t) return;
   const kindColor = { drums: '--magenta', bass: '--amber', keys: '--cyan', pads: '--violet', fx: '--lime' }[kindOf(t)];
   document.documentElement.style.setProperty('--c', `var(${kindColor})`);
-  const re = /(\d+\.?\d*(?:e[+-]?\d+)?|\.\d+)|([A-Za-z_]\w*)|(\s+)|(.)/gi;
-  let m;
-  while ((m = re.exec(t.equation))) {
-    const span = h('span', { text: m[0] });
-    if (m[1]) span.className = 'num';
-    else if (m[2]) {
-      if (Object.hasOwn(FUNCTIONS, m[2])) span.className = 'fn';
-      else if (Object.hasOwn(VARIABLES, m[2]) || Object.hasOwn(CONSTANTS, m[2])) span.className = 'var';
-      else if (Object.hasOwn(t.params, m[2])) span.className = 'par';
-    }
-    eq.append(span);
-  }
 }
 
 // --- Screen and playhead ----------------------------------------------------------
 
-const scope = $('#scope');
-const timeData = new Float32Array(2048);
-const freqData = new Uint8Array(1024);
 let lastCol = -1;
-
-function fitCanvas() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  scope.width = scope.clientWidth * dpr;
-  scope.height = scope.clientHeight * dpr;
-}
-window.addEventListener('resize', () => { fitCanvas(); const w = $('.wave'); if (w && song.tracks[selected]) drawWave(w, song.tracks[selected]); });
 
 function placePlayhead(frac) {
   const ph = $('#playhead');
@@ -976,80 +956,33 @@ function followBar(col) {
 
 function frame() {
   requestAnimationFrame(frame);
-  drawLab();
-  const g = scope.getContext('2d');
-  const { width: w, height: hgt } = scope;
-  g.clearRect(0, 0, w, hgt);
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--c').trim() || '#00e5ff';
-  g.strokeStyle = 'rgba(255,255,255,0.04)';
-  g.lineWidth = 1;
-  for (let x = 0; x < w; x += w / 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, hgt); g.stroke(); }
-
-  if (player.playing && player.analyser) {
-    player.analyser.getByteFrequencyData(freqData);
-    const bars = 96;
-    for (let b = 0; b < bars; b++) {
-      const lo = Math.floor(2 ** (b / bars * 9.5)), hi = Math.max(lo + 1, Math.floor(2 ** ((b + 1) / bars * 9.5)));
-      let v = 0;
-      for (let k = lo; k < hi && k < freqData.length; k++) v = Math.max(v, freqData[k]);
-      const bh = (v / 255) * hgt * 0.6;
-      g.fillStyle = `hsla(${190 + b * 1.4}, 100%, 60%, 0.22)`;
-      g.fillRect(b * (w / bars) + 1, hgt - bh, w / bars - 2, bh);
-    }
-    player.analyser.getFloatTimeDomainData(timeData);
-    let start = 0;
-    for (let k = 1; k < 1024; k++) if (timeData[k - 1] < 0 && timeData[k] >= 0) { start = k; break; }
-    g.strokeStyle = color; g.shadowColor = color; g.shadowBlur = 14;
-    g.lineWidth = 2.5 * (w / scope.clientWidth);
-    g.beginPath();
-    for (let k = 0; k < 1024; k++) {
-      const x = (k / 1023) * w, y = hgt * 0.62 - timeData[start + k] * hgt * 0.34;
-      k ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.stroke(); g.shadowBlur = 0;
-
-    const pos = player.position;
-    const spb = 60 / song.bpm;
-    const loop = song.bars * meter().B * spb;
-    placePlayhead((pos % loop) / loop);
-    $('#clock').value = `${Math.floor(pos / 60)}:${(pos % 60).toFixed(1).padStart(4, '0')}`;
-    const col = Math.floor(pos / (spb / meter().G)) % totalCols();
-    if (col !== lastCol) {
-      lastCol = col;
-      followBar(col);
-      for (const r of rows) {
-        r.nowCell?.classList.remove('now');
-        const c = r.cellEls?.[Math.floor(col / r.span)];
-        if (c?.classList.contains('on')) { c.classList.add('now'); r.nowCell = c; } else r.nowCell = null;
-      }
-    }
-    updateMonitor(pos % loop);
-    rows.forEach((r, i) => {
-      const stem = player.stems?.[stemIndex[i]];
-      let rms = 0;
-      if (stem) {
-        const c = Math.floor(pos * player.ctx.sampleRate);
-        for (let j = Math.max(0, c - 1024); j < Math.min(stem.length, c + 1024); j += 4) rms += stem[j] * stem[j];
-        rms = Math.sqrt(rms / 512);
-      }
-      r.vu.style.width = `${Math.min(100, rms * 260)}%`;
-    });
-  } else {
-    updateMonitor(null);
-    const t = song.tracks[selected];
-    if (t && !problem(t)) {
-      const s = voiceSamples(t, 600, { drums: 0.4, fx: 0.4, bass: 0.05, keys: 0.03, pads: 0.03 }[kindOf(t)]);
-      const breathe = 0.85 + 0.15 * Math.sin(performance.now() / 600);
-      g.strokeStyle = color; g.globalAlpha = 0.5; g.shadowColor = color; g.shadowBlur = 12;
-      g.lineWidth = 2 * (w / scope.clientWidth);
-      g.beginPath();
-      for (let k = 0; k < s.length; k++) {
-        const x = (k / (s.length - 1)) * w, y = hgt * 0.65 - s[k] * hgt * 0.28 * breathe;
-        k ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.stroke(); g.globalAlpha = 1; g.shadowBlur = 0;
+  if (!player.playing) { updateMonitor(null); return; }
+  const pos = player.position;
+  const spb = 60 / song.bpm;
+  const loop = song.bars * meter().B * spb;
+  placePlayhead((pos % loop) / loop);
+  $('#clock').value = `${Math.floor(pos / 60)}:${(pos % 60).toFixed(1).padStart(4, '0')}`;
+  const col = Math.floor(pos / (spb / meter().G)) % totalCols();
+  if (col !== lastCol) {
+    lastCol = col;
+    followBar(col);
+    for (const r of rows) {
+      r.nowCell?.classList.remove('now');
+      const c = r.cellEls?.[Math.floor(col / r.span)];
+      if (c?.classList.contains('on')) { c.classList.add('now'); r.nowCell = c; } else r.nowCell = null;
     }
   }
+  updateMonitor(pos % loop);
+  rows.forEach((r, i) => {
+    const stem = player.stems?.[stemIndex[i]];
+    let rms = 0;
+    if (stem && player.ctx) {
+      const c = Math.floor(pos * player.ctx.sampleRate);
+      for (let j = Math.max(0, c - 1024); j < Math.min(stem.length, c + 1024); j += 4) rms += stem[j] * stem[j];
+      rms = Math.sqrt(rms / 512);
+    }
+    r.vu.style.width = `${Math.min(100, rms * 260)}%`;
+  });
 }
 
 // --- Equation lab: paste an equation, hear it, plot it, add it -----------------------
@@ -1065,101 +998,52 @@ const LAB_EXAMPLES = [
   ['Noise hat', 'noise() * exp(-tau*40)'],
   ['Textbook math', 'y = e^{-3t} \\sin(2\\pi f t)'],
 ];
-const lab = { eq: $('#lab-eq'), note: $('#lab-note'), len: $('#lab-len'), status: $('#lab-status'), canvas: $('#lab-plot'), cache: null, play: null, ctx: null, src: null };
-
-/** Compile the lab equation (read as everyday math if needed); unknown names become parameters set to 1. */
-function labParse() {
-  let text = lab.eq.value.trim();
-  const params = {};
-  let readAs = null, notes = [];
-  for (let k = 0; k < 9; k++) {
-    const r = interpret(text, Object.keys(params));
-    if (r.readAs) { text = r.equation; readAs = r.readAs; notes = r.notes; }
-    if (!r.error) return { equation: text, params, readAs, notes, error: null };
-    const m = /^Unknown name "(\w+)"$/.exec(r.error);
-    if (m && isParamName(m[1]) && k < 8) { params[m[1]] = 1; continue; }
-    return { equation: text, params, readAs, notes, error: r.error };
-  }
-  return { equation: text, params, readAs, notes, error: 'Too many unknown names' };
+/** "+ New sound": a custom row with a starter equation, open in the editor to rewrite. */
+function newSound() {
+  if (song.tracks.length >= 16) { toast('16 sounds is the most a beat can have'); return; }
+  const note = 'A3';
+  song.tracks.push({
+    name: 'My sound', equation: LAB_EXAMPLES[0][1], params: {}, ranges: {},
+    pattern: [note, ...Array(colsPerBar() - 1).fill('.')].join(' '),
+    rate: meter().G, note, gain: 0.7, pan: 0,
+  });
+  selected = song.tracks.length - 1;
+  picked = null;
+  buildGrid(); buildInspector(); showSelected(); changed({ now: true });
+  const ed = $('#inspector');
+  ed.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  const eq = ed.querySelector('.eq');
+  eq?.focus({ preventScroll: true });
+  eq?.select();
 }
 
-function labUpdate() {
-  const { params, error, readAs, notes } = labParse();
-  const f = noteToFreq(lab.note.value);
-  lab.status.classList.toggle('bad', !!error);
-  const extra = Object.keys(params).length ? ` · ${Object.keys(params).join(', ')} = 1 (add it to the beat to get a knob)` : '';
-  lab.status.textContent = error ?? `✓ Plotted over ${lab.len.value} s at ${lab.note.value} (${Math.round(f)} Hz)${extra}`;
-  if (readAs && !error) lab.status.append(h('span', { class: 'read-as' }, 'Read as ', h('code', { text: readAs }), notes.length ? ` · ${notes.join(' · ')}` : ''));
-  $('#lab-play').disabled = !!error;
-  $('#lab-add').disabled = !!error;
-  lab.cache = null;
-}
-
-function drawLab() {
-  const { equation, params, error } = labParse();
-  const secs = +lab.len.value;
-  const key = `${equation}|${lab.note.value}|${secs}|${lab.canvas.clientWidth}x${lab.canvas.clientHeight}|${song.bpm}`;
-  if (lab.cache?.key !== key) {
-    const samples = error ? null : sampleCurve(equation, params, noteToFreq(lab.note.value), secs, Math.max(800, lab.canvas.clientWidth * 8));
-    lab.cache = { key, ...renderPlot(lab.canvas, samples, secs, '#00e5ff') };
-  }
-  let tau = null;
-  if (lab.play) {
-    tau = lab.play.ctx.currentTime - lab.play.start;
-    if (tau > secs) { lab.play = null; tau = null; }
-  }
-  drawPlot(lab.canvas, lab.cache, tau);
-}
-
-$('#lab-play').addEventListener('click', async () => {
-  const { equation, params, error } = labParse();
-  if (error) return;
+/** Play one note of the selected sound on its own, and sweep it along the editor's plot. */
+async function hearSelected() {
+  const t = song.tracks[selected];
+  if (!t || problem(t)) return;
   unlockAudio();
-  const ctx = player.ctx ?? (lab.ctx ??= new AudioContext());
+  const ctx = player.ctx ?? (previewCtx ??= new AudioContext());
   await ctx.resume();
-  const len = +lab.len.value;
+  const f = defaultFreq(t);
+  const secs = PLOT_SECONDS[kindOf(t)];
+  const len = secs * 2;
   const { left, right } = renderSong({
     bpm: song.bpm, duration: len, fadeOut: 0.02,
-    tracks: [{ name: 'Lab', equation, params, at: [0], note: lab.note.value, len, gain: 0.9 }],
+    tracks: [{ name: t.name, equation: t.equation, params: t.params, at: [0], note: freqName(f), len, gain: 0.9 }],
   }, { sampleRate: ctx.sampleRate });
   const buffer = ctx.createBuffer(2, left.length, ctx.sampleRate);
   buffer.copyToChannel(left, 0);
   buffer.copyToChannel(right, 1);
-  try { lab.src?.stop(); } catch {}
+  try { previewSrc?.stop(); } catch {}
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   const g = ctx.createGain();
   g.gain.value = +$('#volume').value;
   src.connect(g).connect(ctx.destination);
   src.start();
-  lab.src = src;
-  lab.play = { ctx, start: ctx.currentTime };
-});
-
-$('#lab-add').addEventListener('click', () => {
-  const { equation, params, error } = labParse();
-  if (error || song.tracks.length >= 16) return;
-  const note = lab.note.value;
-  const usesPitch = /\bf\b/.test(equation);
-  song.tracks.push({
-    name: 'Lab sound', equation, params,
-    ranges: Object.fromEntries(Object.keys(params).map((k) => [k, [0, 10]])),
-    pattern: usesPitch ? [note, ...Array(colsPerBar() - 1).fill('.')].join(' ') : 'x' + '.'.repeat(colsPerBar() - 1),
-    rate: meter().G, note, gain: 0.7, pan: 0,
-  });
-  selected = song.tracks.length - 1;
-  picked = null;
-  buildGrid(); buildInspector(); showSelected(); changed({ now: true });
-  $('.seq-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  toast('Added "Lab sound" to the beat: click its squares to change the rhythm');
-});
-
-for (const el of [lab.eq, lab.note, lab.len]) el.addEventListener('input', labUpdate);
-lab.eq.addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#lab-play').click(); });
-for (const [label, eq] of LAB_EXAMPLES) {
-  $('#lab-examples').append(h('button', { text: label, title: eq, onclick: () => { lab.eq.value = eq; labUpdate(); $('#lab-play').click(); } }));
+  previewSrc = src;
+  preview = { ctx, start: ctx.currentTime, len: secs, f };
 }
-labUpdate();
 
 // --- Transport and actions ---------------------------------------------------------
 
@@ -1220,7 +1104,7 @@ function stop() {
 $('#play').addEventListener('click', () => (player.playing ? stop() : play()));
 $('#volume').addEventListener('input', (e) => { player.volume = +e.target.value; });
 $('#bpm').addEventListener('change', (e) => { song.bpm = num(e.target.value, 40, 220, 120); e.target.value = song.bpm; changed({ now: true }); });
-$('#bars').addEventListener('change', (e) => { song.bars = +e.target.value; buildGrid(); changed({ now: true }); });
+$('#bars').addEventListener('change', (e) => { song.bars = +e.target.value; buildGrid(); paintMeter(); changed({ now: true }); });
 
 /** Move a pattern to a new step length, keeping every hit at the same moment (as near as the new grid allows). */
 function resample(t, toRate) {
@@ -1273,7 +1157,13 @@ function setMeter(B, G) {
 function paintMeter() {
   $('#beats').value = String(meter().B);
   $('#steps').value = String(meter().G);
+  $('#bars').value = String(song.bars);
+  const feel = { 1: 'quarters', 2: 'eighths', 3: 'triplets', 6: 'sextuplets', 8: '32nds' }[meter().G];
+  $('#groove-sum').textContent = `${song.bars} bar${song.bars > 1 ? 's' : ''} · ${meter().B}/4${feel ? ` · ${feel}` : ''}`;
 }
+// The Groove menu closes when you click anywhere else, or press Escape.
+document.addEventListener('click', (e) => { if (!e.target.closest('#groove')) $('#groove').open = false; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#groove').open) { $('#groove').open = false; $('#groove summary').focus(); } });
 $('#beats').addEventListener('change', (e) => setMeter(+e.target.value, meter().G));
 $('#steps').addEventListener('change', (e) => setMeter(meter().B, +e.target.value));
 document.addEventListener('keydown', (e) => {
@@ -1442,7 +1332,6 @@ window.addEventListener('hashchange', async () => {
 if (!initial) { try { initial = JSON.parse(localStorage.getItem('eq-song-v3')); } catch {} }
 load(initial ?? structuredClone(SONGS.smooth));
 if (!initial) songPick.value = 'smooth';
-fitCanvas();
 requestAnimationFrame(frame);
 
 // The sticky side panels sit just under the top bar, however many rows it wraps to.

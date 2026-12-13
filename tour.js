@@ -5,13 +5,14 @@ const STEPS = [
   { sel: '#play', title: 'Play and stop', text: 'Your beat is playing. Tap here, or press space, to stop and start it.' },
   { sel: '.lcd.song', title: 'Pick a song', text: 'Every song here is built from math. Try a few, then make one your own.' },
   { sel: '.track .cells', title: 'Tap squares to make a beat', text: 'Lit squares play. Tap any square to add or remove a hit.' },
-  { sel: '.track .row-name', title: 'Open a sound', text: "Tap a sound's name to open its panel: its equation and its knobs." },
-  { sel: '#inspector .insp-card', title: 'Every knob is a number', text: 'Turn a knob and you change a number in the equation. You can also edit the math itself.' },
-  { sel: '#plots .plot', title: 'The math monitor', text: "Every sound's equation, plotted live. The bright part sweeps along the curve as each sound plays, so you can watch the math you're hearing." },
+  { sel: '.track .row-name', title: 'Each row is an equation', text: "The little graph is the sound's equation, plotted. It lights up as the sound plays. Tap a row's name to open it below." },
+  { sel: '#inspector .ed-math', title: 'Every knob is a number', text: 'Turn a knob and you change a number in the equation. You can also edit the math itself.' },
+  { sel: '#inspector .ed-plot', title: 'Watch the math you hear', text: 'The selected sound, plotted over time. The bright part sweeps along the curve as it plays. Hear it plays one note.' },
   { sel: '.rhythm-presets', title: 'Let math write the rhythm', text: 'Euclidean, Fibonacci, the golden ratio: one tap fills the row with a rhythm made from math.' },
-  { sel: '#beats', title: 'Change the feel', text: '3 beats per bar makes a waltz. 3 squares per beat makes triplets, a swingy shuffle.', target: (el) => el.closest('.lcd') },
-  { sel: '.lab', title: 'Paste any math', text: 'Paste a formula from Wolfram Alpha, Desmos, ChatGPT or a textbook and hear what it sounds like.' },
-  { sel: '#feed', title: 'Share it', text: 'Post your beat to the live feed, or tap Share to send a link. Have fun!' },
+  { sel: '#groove', title: 'Change the feel', text: 'Groove sets the loop length and the beat: 3 beats per bar makes a waltz, 3 squares per beat makes triplets.' },
+  { sel: '.new-sound', title: 'Write your own sound', text: 'Paste a formula from Desmos, Wolfram Alpha, a textbook or LaTeX, and it becomes a new row you can hear.' },
+  { sel: '#feed', title: 'The live feed', text: 'Post your beat for everyone, or tap someone else\'s to hear it and remix it.' },
+  { sel: '#share', title: 'Share it', text: 'Share copies a link to your beat: whoever opens it hears exactly what you made. Have fun!' },
 ];
 const STORAGE = 'eq-tour';
 

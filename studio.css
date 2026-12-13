@@ -12,7 +12,7 @@
   --violet: #9d7bff;
   --c: var(--cyan);
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --head: 210px;
+  --head: 260px;
   --tail: 130px;
   color-scheme: dark;
 }
@@ -35,7 +35,7 @@ code { font-family: var(--mono); font-size: .88em; color: var(--cyan); backgroun
 [data-kind=pads] { --c: var(--violet); }
 [data-kind=fx] { --c: var(--lime); }
 
-.console, .screen, .seq-panel, .feed, .insp-card, .cheats details {
+.console, .seq-panel, .feed, .editor, .cheats details {
   background:
     repeating-linear-gradient(90deg, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px),
     linear-gradient(180deg, var(--panel-2), var(--panel));
@@ -92,69 +92,7 @@ code { font-family: var(--mono); font-size: .88em; color: var(--cyan); backgroun
 .vol input { width: 90px; accent-color: var(--cyan); }
 
 main { padding: 0 12px; }
-.layout {
-  display: grid; gap: 12px; align-items: start;
-  grid-template-columns: 330px minmax(0, 1fr) 320px; grid-template-areas: "insp main mon";
-}
-.col-main { grid-area: main; display: grid; gap: 12px; min-width: 0; }
-
-/* --- Equation lab --- */
-.lab {
-  display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgb(0 229 255 / .35);
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--panel-2), var(--panel));
-  box-shadow: 0 1px 0 rgb(255 255 255 / .05) inset, 0 20px 40px -24px #000;
-}
-.lab-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.lab-head h2 { margin: 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
-.lab-head p { margin: 0; color: var(--muted); font-size: 13px; }
-.lab-head i, .lab-fx i { font-family: "STIX Two Text", "Cambria Math", "Times New Roman", serif; font-size: 1.1em; }
-.lab-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
-.lab-eq {
-  flex: 1 1 360px; display: flex; align-items: center; gap: 10px; padding: 0 12px; min-height: 52px; border-radius: 12px;
-  background: #050507; border: 1px solid #22222e; box-shadow: inset 0 2px 8px #000;
-}
-.lab-eq:focus-within { border-color: var(--cyan); }
-.lab-fx { font: 400 18px/1 "STIX Two Text", "Cambria Math", "Times New Roman", serif; color: #e9fbff; white-space: nowrap; }
-.lab-eq input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 600 15px/1.4 var(--mono); color: #e9fbff; }
-.lcd.small { min-width: 80px; }
-.lcd.small select { font-size: 15px; }
-.btn.play-lab { color: #0b1500; background: linear-gradient(180deg, #d4ff7a, #8fd400); border-color: var(--lime); height: auto; min-height: 52px; }
-.lab-row .btn.accent { height: auto; min-height: 52px; }
-.lab-status { font: 500 12px/1.4 var(--mono); color: var(--lime); min-height: 1em; }
-.lab-status.bad { color: #ff7a7a; }
-.lab-examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.lab-examples span { color: var(--muted); font-size: 12px; margin-right: 2px; }
-.lab-examples button { padding: 4px 10px; border-radius: 999px; border: 1px solid #2c2c3d; background: #101018; color: var(--text); font-size: 12px; cursor: pointer; }
-.lab-examples button:hover { border-color: var(--cyan); }
-#lab-plot { width: 100%; height: 190px; display: block; border-radius: 12px; background: #05070d; border: 1px solid #1d1d28; }
-
-/* --- Math monitor (right column) --- */
-.monitor {
-  grid-area: mon; position: sticky; top: calc(var(--console-h, 84px) + 24px); max-height: calc(100vh - var(--console-h, 84px) - 36px); overflow-y: auto; display: grid; gap: 10px; align-content: start;
-  padding: 14px; border-radius: 16px; border: 1px solid var(--line);
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / .012) 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--panel-2), var(--panel));
-  box-shadow: 0 1px 0 rgb(255 255 255 / .05) inset, 0 20px 40px -24px #000;
-}
-.monitor-head h2 { margin: 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); }
-.monitor-head p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
-.plots { display: grid; gap: 8px; }
-.plot {
-  display: grid; gap: 4px; padding: 8px 10px 10px; border-radius: 12px; cursor: pointer; text-align: left;
-  border: 1px solid #22222e; background: #07070b; transition: border-color .15s, box-shadow .15s;
-}
-.plot:hover { border-color: #33334a; }
-.plot.selected { border-color: color-mix(in srgb, var(--c) 60%, transparent); }
-.plot.hit { box-shadow: 0 0 0 1px var(--c), 0 0 22px -6px var(--c); }
-.plot-top { display: flex; align-items: baseline; gap: 8px; }
-.plot-top b { font-size: 13px; }
-.plot-top span:last-child { margin-left: auto; font: 600 10px/1 var(--mono); color: var(--muted); }
-.plot-eq { font: 400 13.5px/1.4 "STIX Two Text", "Cambria Math", "Latin Modern Roman", "Times New Roman", serif; color: #d9dcec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plot canvas { width: 100%; height: 110px; display: block; border-radius: 8px; background: #05070d; }
-.plot-eq i, .plot-eq .v, .plot-eq .c, .plot-eq .p { font-style: italic; }
-.plot-eq .fn { font-style: normal; color: #8fd9ff; }
-.plot-eq .p { color: var(--magenta); }
-.plot-eq .n, .plot-eq .sup { color: var(--amber); font-style: normal; }
-.plot.muted { opacity: .4; }
+.studio { display: grid; gap: 12px; max-width: 1600px; margin: 0 auto; }
 
 /* --- Tour: dim the page, light up one control, explain it --- */
 .tour { position: fixed; inset: 0; z-index: 95; animation: tour-in .25s ease; }
@@ -229,18 +167,6 @@ main { padding: 0 12px; }
 
 
 /* --- Screen --- */
-.screen { position: relative; height: 150px; border-radius: 16px; overflow: hidden; background: #040406; }
-.screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(255 255 255 / .025) 0 1px, transparent 1px 3px); }
-#scope { position: absolute; inset: 0; width: 100%; height: 100%; }
-.screen-overlay { position: absolute; left: 18px; top: 12px; right: 18px; pointer-events: none; }
-.now { font: 600 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--c); text-shadow: 0 0 10px var(--c); }
-.formula { margin-top: 6px; max-width: 1000px; font: 600 clamp(13px, 1.6vw, 17px)/1.45 var(--mono); color: #fff; text-shadow: 0 0 12px rgb(255 255 255 / .35); word-break: break-word; }
-.formula .fn { color: var(--cyan); }
-.formula .var { color: var(--lime); }
-.formula .par { color: var(--magenta); }
-.formula .num { color: var(--amber); }
-
-/* --- Step grid --- */
 .seq-panel { border-radius: 16px; padding: 10px 0 6px; overflow-x: auto; }
 .grid { position: relative; min-width: calc(var(--head) + var(--tail) + var(--cols, 64) * 12px + 24px); padding: 0 12px; }
 .row { display: grid; grid-template-columns: var(--head) 1fr var(--tail); align-items: center; min-height: 44px; }
@@ -265,7 +191,10 @@ main { padding: 0 12px; }
   flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; text-align: left;
   font-weight: 700; font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.row-name small { display: block; font: 500 10px/1.3 var(--mono); color: var(--muted); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; }
+.row-name { display: grid; grid-template-columns: minmax(0, 1fr) 84px; align-items: center; gap: 8px; }
+.row-name .nm { overflow: hidden; text-overflow: ellipsis; }
+.spark { width: 84px; height: 28px; display: block; border-radius: 5px; background: #06070c; }
+.track.hit .spark { box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent), 0 0 12px -4px var(--c); }
 .row-name:hover { border-color: var(--line); background: #15151d; }
 .track.selected .row-name { border-color: color-mix(in srgb, var(--c) 55%, transparent); }
 .track.muted .cells, .track.muted .row-name, .track.silenced .cells, .track.silenced .row-name { opacity: .35; }
@@ -304,31 +233,19 @@ main { padding: 0 12px; }
 }
 .playhead.on { opacity: .8; }
 
-.add-row { min-height: 52px; }
+.add-row { min-height: 60px; }
+.add-row .head { padding-right: 10px; }
+.new-sound { width: 100%; }
+.add-row .hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--muted); font-size: 13px; padding-left: 4px; }
 .add-row select {
-  width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px dashed #3a3a50; background: #0d0d14; color: var(--text); cursor: pointer;
+  padding: 9px 10px; border-radius: 10px; border: 1px dashed #3a3a50; background: #0d0d14; color: var(--text); cursor: pointer; font-size: 14px;
 }
-.add-row .hint { color: var(--muted); font-size: 13px; padding-left: 4px; }
 
-/* --- Inspector --- */
-/* The selected sound's panel: a sticky column on the left, scrolling on its own. */
-.inspector {
-  grid-area: insp; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start;
-  position: sticky; top: calc(var(--console-h, 84px) + 24px); max-height: calc(100vh - var(--console-h, 84px) - 36px); overflow-y: auto; overscroll-behavior: contain;
-  scrollbar-width: thin; scrollbar-color: #33334a transparent; border-radius: 16px;
-}
-.insp-card { border-radius: 16px; padding: 14px 16px 16px; display: grid; gap: 12px; align-content: start; border-top: 3px solid var(--c); min-width: 0; }
-.insp-card h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
-.insp-card h2 .n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #000; font: 700 11px/1 var(--mono); letter-spacing: 0; }
-.insp-card .sub { margin: -6px 0 0; color: var(--muted); font-size: 13px; }
 .field { display: grid; gap: 5px; min-width: 0; }
 .field > span { font: 600 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.field input[type=text], .field input:not([type]), .insp-card select {
+.field input[type=text], .field input:not([type]), .editor select {
   width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d0d14; font-size: 14px;
 }
-.row2 { display: flex; gap: 8px; align-items: end; }
-.row2 > .field { flex: 1; }
-.wave { width: 100%; height: 70px; border-radius: 10px; background: #050507; border: 1px solid #1d1d28; }
 .eq {
   width: 100%; resize: vertical; min-height: 96px; padding: 10px 12px; border-radius: 10px;
   border: 1px solid var(--line); background: #050507; color: #e9fbff;
@@ -346,8 +263,7 @@ main { padding: 0 12px; }
 .read-as { font: 500 12px/1.5 var(--mono); color: var(--muted); }
 .read-as:empty { display: none; }
 .read-as code { color: var(--cyan); background: #0a0a12; padding: 1px 5px; border-radius: 5px; word-break: break-all; }
-.lab-status .read-as { display: block; margin-top: 2px; }
-.insp-card .field > select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d0d14; font-size: 14px; }
+.editor .field > select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d0d14; font-size: 14px; }
 .rhythm-presets { margin-top: 2px; }
 .rhythm-inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
 .rhythm-inputs:empty { display: none; }
@@ -448,36 +364,63 @@ footer a { color: var(--cyan); }
   box-shadow: 0 0 20px rgb(0 229 255 / .3); font-size: 14px;
 }
 
-/* Keep the top bar on one row on laptops: the running time is the one readout it can spare. */
-@media (max-width: 1599px) { .lcd.time { display: none; } }
-/* Narrower screens: the math monitor moves under the beat, then the sound panel goes below too. */
-@media (max-width: 1699px) {
-  .layout { grid-template-columns: 320px minmax(0, 1fr); grid-template-areas: "insp main" "insp mon"; }
-  .monitor { position: static; max-height: none; }
-  .plots { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+/* --- Groove menu (loop length and meter, tucked away) --- */
+.groove { position: relative; }
+.groove summary { list-style: none; cursor: pointer; min-width: 120px; }
+.groove summary::-webkit-details-marker { display: none; }
+.groove .sum { text-transform: none; letter-spacing: 0; font: 700 15px/1.3 var(--mono); color: var(--cyan); text-shadow: 0 0 8px rgb(0 229 255 / .6); white-space: nowrap; }
+.groove .sum::after { content: " ▾"; color: var(--muted); text-shadow: none; }
+.groove summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.groove[open] summary { border-color: var(--cyan); }
+.groove-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 270px; display: grid; gap: 10px;
+  padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: #15151e; box-shadow: 0 24px 48px -12px #000;
 }
-@media (max-width: 1100px) {
-  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "insp" "mon"; }
-  .inspector { position: static; max-height: none; overflow: visible; grid-template-columns: 1fr 1fr; }
-  .inspector .insp-card:first-child { grid-column: 1 / -1; }
+.groove-panel select { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #0d0d14; font-size: 16px; }
+.groove-panel .small { margin-top: -4px; }
+
+/* --- Editor: the selected sound, under the grid --- */
+.editor { border-radius: 16px; padding: 16px; display: grid; gap: 16px; border-top: 3px solid var(--c); min-width: 0; scroll-margin-top: calc(var(--console-h, 84px) + 24px); }
+.ed-empty h2 { margin: 0 0 4px; font-size: 18px; }
+.ed-head { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; }
+.ed-head > .dot { align-self: center; width: 14px; height: 14px; }
+.ed-head .field { flex: 1 1 180px; max-width: 260px; }
+.ed-head .field.name input { font-weight: 700; font-size: 16px; }
+.ed-head .btn-row { margin-left: auto; align-items: center; }
+.btn.hear { color: #0b1500; background: linear-gradient(180deg, #d4ff7a, #8fd400); border-color: var(--lime); }
+.ed-main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.ed-math { display: grid; gap: 10px; min-width: 0; }
+.eqline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; }
+.eqline .fx { padding-top: 10px; font: 400 21px/1 "STIX Two Text", "Cambria Math", "Times New Roman", serif; color: #e9fbff; white-space: nowrap; }
+.editor .eq { min-height: 84px; font-size: 15px; }
+.examples span, .insert > span { font: 600 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); align-self: center; margin-right: 2px; }
+.examples button { color: var(--text); font-family: inherit; font-weight: 500; border-radius: 999px; padding: 4px 10px; }
+.examples button:hover { border-color: var(--c); }
+.insert { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ed-plot { display: grid; gap: 6px; min-width: 0; }
+.big-plot { width: 100%; height: 230px; display: block; border-radius: 12px; background: #05070d; border: 1px solid #1d1d28; }
+.plot-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 12.5px; color: var(--muted); }
+.plot-foot i { font-family: "STIX Two Text", "Cambria Math", "Times New Roman", serif; font-size: 1.1em; }
+.plot-status { font: 600 12px/1.4 var(--mono); color: var(--c); }
+.ed-lower { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; }
+.ed-card { display: grid; gap: 12px; align-content: start; padding: 14px; border-radius: 12px; background: #0e0e15; border: 1px solid #22222e; min-width: 0; }
+.ed-card h3 { margin: 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--c); }
+
+/* Keep the top bar on one row on laptops: the running time is the one readout it can spare. */
+@media (max-width: 1359px) { .lcd.time { display: none; } }
+@media (max-width: 900px) {
+  .ed-main, .ed-lower { grid-template-columns: minmax(0, 1fr); }
+  .big-plot { height: 190px; }
 }
 @media (max-width: 700px) {
-  /* Phones: the fun parts first (visualizer, beat, plots), then the editors. */
-  :root { --head: 128px; --tail: 0px; }
+  :root { --head: 150px; --tail: 0px; }
   main { padding: 0 8px; }
-  .layout { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
-  .col-main { display: contents; }
-  .screen { order: 1; height: 120px; }
-  .seq-panel { order: 2; }
-  .feed { order: 3; padding: 12px; }
+  .studio { gap: 10px; }
+  .feed { padding: 12px; }
   .feed-head .btn { width: 100%; }
   .feed-list { grid-template-columns: 1fr; max-height: 360px; }
-  .monitor { order: 4; padding: 10px; }
-  .inspector { order: 6; grid-template-columns: 1fr; }
-  .lab { order: 7; }
-  .cheats { order: 8; }
 
-  /* Compact console: name + share + help, then play + song, then tempo, bars, volume, shuffle. */
+  /* Compact console: name + share + help, then play, song, tempo and groove. */
   .console { position: static; margin: 8px; padding: 8px; gap: 8px; }
   .transport, .actions { display: contents; }
   .brand { order: 0; flex: 1; gap: 8px; }
@@ -487,14 +430,15 @@ footer a { color: var(--cyan); }
   #share { order: 1; }
   #help-btn { order: 2; }
   #play { order: 3; height: 44px; padding: 0 16px 0 14px; font-size: 15px; }
-  .console .lcd { order: 5; min-width: 0; width: 64px; padding: 3px 8px 4px; }
-  .console .lcd.song { order: 4; flex: 1 1 200px; }
-  .console .lcd input, .console .lcd select, .console .lcd output { font-size: 16px; }
+  .console .lcd { min-width: 0; padding: 3px 8px 4px; }
+  .console .lcd.song { order: 4; flex: 1 1 160px; }
+  .console .lcd.bpm { order: 5; width: 72px; }
+  .groove { order: 6; flex: 1 1 120px; }
+  .groove summary { min-width: 0; }
+  .groove-panel { left: auto; right: 0; width: min(290px, calc(100vw - 32px)); }
+  .console .lcd input, .console .lcd select { font-size: 16px; }
   .console .lcd.song select { font-size: 14px; }
-  /* Phones have volume buttons: drop the master slider and give the grid settings the room. */
   .vol { display: none; }
-  .console label.lcd:has(#beats), .console label.lcd:has(#steps) { order: 6; flex: 1 1 0; width: auto; }
-  #random { order: 7; }
   .console .btn.text, .console .btn.icon { height: 36px; min-width: 36px; padding: 0 10px; }
   .console .btn.icon { padding: 0; }
 
@@ -502,21 +446,24 @@ footer a { color: var(--cyan); }
   .seq-panel { container-type: inline-size; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
   .grid { min-width: 0; width: calc(var(--head) + var(--cols, 64) / var(--bar-cols, 16) * (100cqw - var(--head) - 8px) + 16px); padding: 0 8px; }
   .ruler .bar { scroll-snap-align: start; scroll-margin-left: calc(var(--head) + 8px); }
-  .row .tail, .row .dot { display: none; }
+  .row .tail, .row .dot, .row .chip.del { display: none; }
   .row .head { gap: 4px; padding-right: 6px; }
-  .row .chip { width: 24px; height: 24px; }
-  .row-name { padding-left: 6px; padding-right: 4px; }
-  .row-name small { display: none; }
+  .row .chip { width: 28px; height: 28px; }
+  .row-name { padding-left: 4px; padding-right: 4px; grid-template-columns: minmax(0, 1fr) 52px; gap: 6px; font-size: 13px; }
+  .spark { width: 52px; height: 24px; }
   .cells { gap: 2px; }
   .add-row .head { width: calc(100cqw - 16px); background: none; }
+  .add-row { display: block; padding: 8px 0; }
+  .add-row .hint { width: calc(100cqw - 16px); padding: 8px 0 0; }
+  .add-row .hint span { display: none; }
   .add-row select { width: 100%; }
-  .add-row .hint { display: none; }
   .cell { padding: 0; }
 
-  .plots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .plot { padding: 6px 7px 7px; }
-  .plot-eq { font-size: 12px; }
-  .plot canvas { height: 84px; }
-  .formula { font-size: 12px; }
-  .lab-row .btn { flex: 1; }
+  .editor { padding: 12px; gap: 14px; }
+  .ed-head .field { max-width: none; }
+  .ed-head .btn-row { margin-left: 0; width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ed-head .btn-row .btn.hear { grid-column: 1 / -1; }
+  .ed-head .btn-row .mini-btn { min-height: 40px; padding: 6px; }
+  .big-plot { height: 170px; }
+  .ed-card { padding: 12px; }
 }
