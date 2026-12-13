@@ -12,7 +12,7 @@ hat   = noise() * exp(-tau*55)
 
 **Open the studio:** https://ghanemja.github.io/equalizer/
 
-The beat is drawn as a circle. Each sound is a ring of steps: tap a step to add a hit, and watch the hand sweep round as it plays, with the play button in the middle over a circular scope of the sound. Tap a sound's name to open it in the card beside the circle, where its equation is typeset as math and every number in it can be dragged left or right to reshape the sound while its graph redraws. **+ Add sound** opens every preset with a picture of its wave, or lets you write your own equation. Share any beat as a link.
+The beat is drawn as a circle. Each sound is a ring of steps: tap a step to add a hit, and watch the hand sweep round as it plays, with the play button in the middle over a circular scope of the sound. Tap a sound's name to open it in the card beside the circle, where its equation is typeset as math and every number in it can be dragged left or right to reshape the sound while its graph redraws. Under the circle, **Your own sound** takes any equation you type (code, textbook math, Desmos or LaTeX), previews its wave as you type, and adds it to the beat; unknown names become numbers you can drag. **+ Add sound** opens every preset, piano included, with a picture of its wave. Sounds with notes get a piano keyboard: play it to hear the sound at any pitch, or pick a step on the ring and tap a key to set its note. Share any beat as a link.
 
 No samples, no dependencies, no build step. Every sound is computed from math, 44,100 times a second.
 

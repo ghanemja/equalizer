@@ -59,6 +59,17 @@
       </div>
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
+      <form class="mathbar" id="mathbar" autocomplete="off">
+        <label class="mb-title" for="my-eq">Your own sound <span>Type any equation and hear it</span></label>
+        <div class="mb-row">
+          <span class="lhs"><i>f</i>(<i>τ</i>) =</span>
+          <input id="my-eq" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="sin(2π f τ) · e^(−4τ)">
+          <button class="ghost" id="my-hear" type="button" title="Hear it without adding it">Hear</button>
+          <button class="cta" id="my-add" type="submit">Add to beat</button>
+        </div>
+        <p class="mb-status" id="my-status" role="status">τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.</p>
+        <div class="vars-inline examples" id="my-try"><span>Try</span></div>
+      </form>
     </section>
 
     <section class="card" id="inspector" aria-label="Selected sound"></section>
@@ -88,31 +99,6 @@
       </div>
     </section>
 
-    <section class="cheats" id="cheats">
-      <details>
-        <summary>How the math works</summary>
-        <div class="cheat-grid">
-          <div>
-            <h3>Every sound is an equation</h3>
-            <p>A sound plays its equation every time one of its squares is lit. The equation's output is the sound wave: a number between −1 and 1, computed 44,100 times a second. The knobs are the numbers in the equation.</p>
-            <p>Try <code>sin(TAU * f * tau) * exp(-tau * 8)</code>: a sine wave at the note's pitch that fades out.</p>
-          </div>
-          <div>
-            <h3>Variables</h3>
-            <dl id="vars"></dl>
-          </div>
-          <div>
-            <h3>Functions</h3>
-            <p class="fns" id="fns"></p>
-            <p>Oscillators take a phase in cycles: <code>saw(f*tau)</code>, <code>sqr(f*tau, 0.25)</code>, <code>tri(f*tau)</code>. <code>noise()</code> is white noise. <code>ad(tau, attack, decay)</code> is an envelope. <code>a ^ b</code> is a power, and <code>c ? a : b</code> picks a or b.</p>
-          </div>
-          <div>
-            <h3>Patterns as text</h3>
-            <p>Drums: <code>x...x...</code> (x hits, . waits). Notes: <code>C3 . E3 . G3+B3 -</code> (notes or chords joined by +, - stops the note). Each sound's pattern text is under Rhythm.</p>
-          </div>
-        </div>
-      </details>
-    </section>
   </section>
 
   <dialog class="post-dialog" id="post-dialog" aria-labelledby="post-heading">

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Your own sound: an equation bar under the circle takes any math you type, previews it in the circle as you type, plays it, and adds it to the beat with its unknown names as draggable numbers. The "How the math works" section is gone; its reference lives in the equation editor under "What can I use?".
+- Piano: a new preset (hammered strings), and a piano keyboard for every sound with notes, to play it at any pitch or set a step's note (shift adds to the chord).
 - New studio design, Orbit: the loop is a circle with one ring per sound and the play button at its centre over a circular scope; sounds are named beside their rings. The selected sound's card shows its equation typeset as math, and every number in it, named or not, can be dragged to change the sound. A picker shows every preset with its wave. Bars, beats per bar and steps per beat sit in a Groove menu; the circle shows one bar at a time and follows the beat.
 - The studio also runs as a Claude artifact: there it exports MP3 (artifact downloads don't take WAV), share links point at the GitHub Pages site, and the live feed is hidden because its database can't be reached from the artifact sandbox.
 

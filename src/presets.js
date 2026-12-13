@@ -90,6 +90,14 @@ export const INSTRUMENTS = [
 
   // --- Keys and leads ---
   {
+    // A hammered string: partials slightly sharp of whole multiples (string stiffness), the higher
+    // ones dying faster, a soft attack, and a click of noise for the hammer.
+    id: 'piano', name: 'Piano · hammered strings', kind: 'keys',
+    equation: '(sin(TAU*f*tau) + bright*0.6*sin(TAU*2.003*f*tau)*exp(-tau*3) + bright*0.3*sin(TAU*3.008*f*tau)*exp(-tau*6) + bright*0.15*sin(TAU*4.016*f*tau)*exp(-tau*9)) / (1 + bright) * exp(-tau*decay) * (1 - exp(-tau*300)) + hammer*noise()*exp(-tau*90)',
+    params: { bright: P(0.8, 0, 2), decay: P(1.6, 0.3, 6), hammer: P(0.12, 0, 0.6) },
+    pattern: 'C4+E4+G4 . . . . . . . A3+C4+E4 . . . . . . . F3+A3+C4 . . . . . . . G3+B3+D4 . . . . . . .', gain: 0.6,
+  },
+  {
     id: 'pluck', name: 'Keys · harmonic pluck', kind: 'keys',
     equation: '(sin(TAU*f*tau) + bright*sin(TAU*2*f*tau) + bright^2*sin(TAU*3*f*tau)) / (1 + bright + bright^2) * exp(-tau*decay)',
     params: { bright: P(0.35, 0, 1), decay: P(9, 2, 30) },

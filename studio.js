@@ -972,13 +972,25 @@ function buildInspector() {
     ...['sin(TAU*f*tau)', 'exp(-tau*8)', 'noise()', 'saw(f*tau)'].map((v) => h('button', { text: v, onclick: () => insert(v) })));
   const examples = custom ? h('div', { class: 'vars-inline examples' }, h('span', { text: 'Start from' }),
     ...LAB_EXAMPLES.map(([label, ex]) => h('button', { text: label, title: ex, onclick: () => { eq.value = ex; eq.dispatchEvent(new Event('input')); paintEq(); hearSelected(); } }))) : null;
+  const reference = h('details', { class: 'ref' }, h('summary', { text: 'What can I use?' }),
+    h('dl', {}, ...Object.entries(VARIABLES).flatMap(([k, v]) => [h('dt', { text: k }), h('dd', { text: v })])),
+    h('p', { class: 'small' }, 'Functions: ', h('code', { text: [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS)].join(' ') })),
+    h('p', { class: 'small', text: 'Oscillators take a phase in cycles: saw(f*tau), sqr(f*tau, 0.25), tri(f*tau). noise() is white noise, ad(tau, attack, decay) an envelope, a ^ b a power, c ? a : b picks a or b.' }));
   const textEditor = h('details', { class: 'as-text' },
-    h('summary', { text: 'Edit the equation as text' }),
+    h('summary', { text: '✎ Type your own equation' }),
     h('div', { class: 'as-text-body' }, eq, err, readAsLine, examples,
       h('div', { class: 'insert' }, h('span', { text: 'Insert' }), chips),
-      h('p', { class: 'small', text: 'τ (tau) is the time since the note started, f its pitch. Paste math as you would write it (2πft, e^{-3t}, x², LaTeX) and it is read for you.' })));
+      h('p', { class: 'small', text: 'τ (tau) is the time since the note started, f its pitch. Paste math as you would write it (2πft, e^{-3t}, x², LaTeX) and it is read for you.' }),
+      reference));
   if (custom || t._editText) textEditor.open = true;
   paintEq();
+  // Clicking the typeset equation (away from its numbers) opens it as text.
+  eqHolder.addEventListener('click', (e) => {
+    if (e.target.closest('.scrub')) return;
+    textEditor.open = true;
+    eq.focus();
+  });
+  eqHolder.title = 'Click to type your own equation';
   textEditor.addEventListener('toggle', () => { t._editText = textEditor.open; });
   validate();
 
@@ -1006,10 +1018,61 @@ function buildInspector() {
     paintRing(rows[selected]); changed({ now: true });
   });
 
+  // Notes: a piano keyboard for any sound with pitch. A key plays the note with this sound;
+  // with a lit step picked on the ring, it sets that step's note (shift adds it to the chord).
   let noteEditor = null;
-  if (isMelodic(t)) {
+  const pitched = isMelodic(t) || ['bass', 'keys', 'pads'].includes(kind);
+  if (pitched) {
     const cur = tokensOf(t);
     const tok = picked && picked.track === t ? cur.toks[picked.token] : null;
+    const stepNotes = tok && isHit(tok) && isNote(tok) ? tok.split('+') : [];
+    const midiOf = (n) => { const f = noteToFreq(n); return f ? Math.round(69 + 12 * Math.log2(f / 440)) : null; };
+    const nameOf = (m) => NAMES[m % 12] + (Math.floor(m / 12) - 1);
+    const lit = new Set(stepNotes.map(midiOf));
+    const home = midiOf(stepNotes[0] ?? freqName(defaultFreq(t))) ?? 57;
+    t._octave ??= Math.max(1, Math.min(6, Math.floor(home / 12) - 1 - (home % 12 < 5 ? 1 : 0)));
+    const lowC = (t._octave + 1) * 12;
+    const keys = h('div', { class: 'keys', role: 'group', 'aria-label': 'Piano keyboard' });
+    let white = 0;
+    for (let m = lowC; m < lowC + 24 + 1; m++) {
+      const black = [1, 3, 6, 8, 10].includes(m % 12);
+      const name = nameOf(m);
+      const key = h('button', {
+        class: `key ${black ? 'black' : 'white'}${lit.has(m) ? ' lit' : ''}`, 'aria-label': name, title: name,
+        style: black ? `left: calc(${white} * var(--kw) - var(--bw) / 2)` : '',
+        'aria-pressed': String(lit.has(m)),
+      }, !black && m % 12 === 0 ? h('small', { text: name }) : null);
+      key.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        key.classList.add('down');
+        hearEquation({ equation: t.equation, params: t.params, f: noteToFreq(name), secs: PLOT_SECONDS[kind], sweep: true });
+        if (tok && isHit(tok)) {
+          const c = tokensOf(t);
+          const now = c.toks[picked.token];
+          const notes = isNote(now) ? now.split('+') : [];
+          c.toks[picked.token] = e.shiftKey && notes.length
+            ? (notes.includes(name) ? notes.filter((x) => x !== name) : [...notes, name]).join('+') || name
+            : name;
+          setTokens(t, false, c.toks);
+          paintRing(rows[selected]);
+          changed({ now: true });
+          requestAnimationFrame(buildInspector);
+        }
+      });
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) key.addEventListener(ev, () => key.classList.remove('down'));
+      keys.append(key);
+      if (!black) white++;
+    }
+    keys.style.setProperty('--n', white);
+    const shift = (d) => { t._octave = Math.max(0, Math.min(7, t._octave + d)); buildInspector(); };
+    const head = h('div', { class: 'keys-head' },
+      tok && isHit(tok)
+        ? h('div', { class: 'note-now' }, h('span', { text: `Step ${picked.token + 1}` }), h('b', { text: tok }))
+        : h('p', { class: 'small', text: isMelodic(t) ? 'Play the keys to hear this sound. Tap a lit step on its ring first, and a key sets that step\'s note.' : 'Play the keys to hear this sound at any pitch.' }),
+      h('div', { class: 'btn-row' },
+        h('button', { class: 'chip-btn', text: '‹ Lower', 'aria-label': 'Show a lower octave', onclick: () => shift(-1) }),
+        h('button', { class: 'chip-btn', text: 'Higher ›', 'aria-label': 'Show a higher octave', onclick: () => shift(1) })));
+    let stepTools = null;
     if (tok && isHit(tok)) {
       const edit = (fn) => {
         const c = tokensOf(t);
@@ -1017,17 +1080,15 @@ function buildInspector() {
         setTokens(t, false, c.toks);
         paintRing(rows[selected]); buildInspector(); changed({ now: true });
       };
-      noteEditor = h('div', { class: 'note-editor' },
-        h('div', { class: 'note-now' }, h('span', { text: `Step ${picked.token + 1}` }), h('b', { text: tok })),
-        h('div', { class: 'btn-row' },
-          h('button', { class: 'chip-btn', text: '♭ down', title: 'One semitone lower', onclick: () => edit((x) => transpose(x, -1)) }),
-          h('button', { class: 'chip-btn', text: '♯ up', title: 'One semitone higher', onclick: () => edit((x) => transpose(x, 1)) }),
-          h('button', { class: 'chip-btn', text: 'Octave −', onclick: () => edit((x) => transpose(x, -12)) }),
-          h('button', { class: 'chip-btn', text: 'Octave +', onclick: () => edit((x) => transpose(x, 12)) }),
-          h('button', { class: 'chip-btn danger', text: 'Remove', onclick: () => { edit(() => '.'); picked = null; buildInspector(); } })));
-    } else {
-      noteEditor = h('p', { class: 'small', text: 'Tap a lit step on this ring to change its note. Tap it again to remove it.' });
+      stepTools = h('div', { class: 'btn-row' },
+        h('button', { class: 'chip-btn', text: '♭ down', title: 'One semitone lower', onclick: () => edit((x) => transpose(x, -1)) }),
+        h('button', { class: 'chip-btn', text: '♯ up', title: 'One semitone higher', onclick: () => edit((x) => transpose(x, 1)) }),
+        h('button', { class: 'chip-btn', text: 'Octave −', onclick: () => edit((x) => transpose(x, -12)) }),
+        h('button', { class: 'chip-btn', text: 'Octave +', onclick: () => edit((x) => transpose(x, 12)) }),
+        h('button', { class: 'chip-btn danger', text: 'Remove note', onclick: () => { edit(() => '.'); picked = null; buildInspector(); } }),
+        h('span', { class: 'small', text: 'Shift + key adds a note to the chord.' }));
     }
+    noteEditor = h('div', { class: 'note-editor' }, head, keys, stepTools);
   }
 
   // Math rhythms: Euclidean, polyrhythms, Fibonacci, primes, the golden ratio or your own rule.
@@ -1101,7 +1162,7 @@ function buildInspector() {
   if (t._fxOpen) fxBox.open = true;
   fxBox.addEventListener('toggle', () => { t._fxOpen = fxBox.open; });
 
-  box.append(
+  box.append(...[
     h('div', { class: 'card-head' },
       h('span', { class: 'dot' }),
       h('div', { class: 'who' }, nameInput, h('label', { class: 'from' }, soundPick)),
@@ -1113,16 +1174,17 @@ function buildInspector() {
       h('div', { class: 'plot-box' }, plotCanvas,
         h('div', { class: 'plot-foot' }, plotLabel, h('span', {}, h('i', { text: 'τ' }), ' = time since the note started'))),
       textEditor),
+    noteEditor ? h('div', { class: 'notes' }, h('h3', { text: 'Notes' }), noteEditor) : null,
     h('div', { class: 'rhythm' },
       h('h3', { text: 'Rhythm' }),
       h('div', { class: 'field' }, h('span', { text: 'Let math write it' }), rhythmPresets),
       h('div', { class: 'two' },
         h('label', { class: 'field' }, h('span', { text: 'Rule' }), rhythmPick),
         h('label', { class: 'field' }, h('span', { text: 'Each step is' }), rate)),
-      rhythmInputs, rhythmErr, noteEditor,
+      rhythmInputs, rhythmErr,
       h('details', { class: 'adv' }, h('summary', { text: 'Edit the pattern as text' }), patternInput,
         h('p', { class: 'small', text: isMelodic(t) ? 'Notes like C3, chords like C3+E3+G3, . to wait, - to stop.' : 'x plays, . waits.' }))),
-    fxBox);
+    fxBox].filter(Boolean));
 }
 
 function shuffle(t) {
@@ -1165,6 +1227,15 @@ function drawScope(now) {
     player.analyser.getFloatTimeDomainData(timeData);
     for (let k = 1; k < 1024; k++) if (timeData[k - 1] < 0 && timeData[k] >= 0) { start = k; break; }
     s = timeData; n = 720;
+  } else if (mine.focused && mine.draft) {
+    const d = mine.draft;
+    const key = `draft|${d.equation}|${song.bpm}`;
+    if (idleWave?.key !== key) {
+      const out = sampleCurve(d.equation, d.params, noteToFreq(MY_NOTE), 0.03, 720);
+      idleWave = { key, s: out };
+    }
+    s = idleWave.s; n = 720;
+    gain = still.matches ? 0.9 : 0.8 + 0.2 * Math.sin(now / 700);
   } else {
     const t = song.tracks[selected];
     if (t && !problem(t)) {
@@ -1245,38 +1316,23 @@ const LAB_EXAMPLES = [
   ['Noise hat', 'noise() * exp(-tau*40)'],
   ['Textbook math', 'y = e^{-3t} \\sin(2\\pi f t)'],
 ];
-/** "+ New sound": a custom row with a starter equation, open in the editor to rewrite. */
+/** "Write your own" in the add sheet: jump to the equation bar under the circle. */
 function newSound() {
-  if (song.tracks.length >= 16) { toast('16 sounds is the most a beat can have'); return; }
-  const note = 'A3';
-  song.tracks.push({
-    name: 'My sound', equation: LAB_EXAMPLES[0][1], params: {}, ranges: {},
-    pattern: [note, ...Array(colsPerBar() - 1).fill('.')].join(' '),
-    rate: meter().G, note, gain: 0.7, pan: 0,
-  });
-  selected = song.tracks.length - 1;
-  picked = null;
-  buildGrid(); buildInspector(); showSelected(); changed({ now: true });
-  const ed = $('#inspector');
-  ed.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
-  const eq = ed.querySelector('.eq');
-  eq?.focus({ preventScroll: true });
-  eq?.select();
+  const bar = $('#mathbar');
+  bar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  mine.input.focus({ preventScroll: true });
+  bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
 }
 
-/** Play one note of the selected sound on its own, and sweep it along the editor's plot. */
-async function hearSelected() {
-  const t = song.tracks[selected];
-  if (!t || problem(t)) return;
+/** Play one note of an equation on its own. When it is the selected sound, its plot sweeps along. */
+async function hearEquation({ equation, params, f, secs, sweep = false }) {
   unlockAudio();
   const ctx = player.ctx ?? (previewCtx ??= new AudioContext());
   await ctx.resume();
-  const f = defaultFreq(t);
-  const secs = PLOT_SECONDS[kindOf(t)];
   const len = secs * 2;
   const { left, right } = renderSong({
     bpm: song.bpm, duration: len, fadeOut: 0.02,
-    tracks: [{ name: t.name, equation: t.equation, params: t.params, at: [0], note: freqName(f), len, gain: 0.9 }],
+    tracks: [{ name: 'Preview', equation, params, at: [0], note: freqName(f), len, gain: 0.9 }],
   }, { sampleRate: ctx.sampleRate });
   const buffer = ctx.createBuffer(2, left.length, ctx.sampleRate);
   buffer.copyToChannel(left, 0);
@@ -1289,8 +1345,95 @@ async function hearSelected() {
   src.connect(g).connect(ctx.destination);
   src.start();
   previewSrc = src;
-  preview = { ctx, start: ctx.currentTime, len: secs, f };
+  preview = sweep ? { ctx, start: ctx.currentTime, len: secs, f } : null;
 }
+function hearSelected() {
+  const t = song.tracks[selected];
+  if (!t || problem(t)) return;
+  hearEquation({ equation: t.equation, params: t.params, f: defaultFreq(t), secs: PLOT_SECONDS[kindOf(t)], sweep: true });
+}
+
+// --- Your own sound: type any equation under the circle, hear it, add it ----------------
+
+const mine = { input: $('#my-eq'), status: $('#my-status'), draft: null };
+const MY_NOTE = 'A3';
+
+/** Read typed math (as code or as everyday math); unknown names become numbers set to 1. */
+function readOwn(text) {
+  let eq = text.trim();
+  const params = {};
+  let readAs = null, notes = [];
+  if (!eq) return { error: 'empty' };
+  for (let k = 0; k < 9; k++) {
+    const r = interpret(eq, Object.keys(params));
+    if (r.readAs) { eq = r.equation; readAs = r.readAs; notes = r.notes; }
+    if (!r.error) return { equation: eq, params, readAs, notes, error: null };
+    const m = /^Unknown name "(\w+)"$/.exec(r.error);
+    if (m && isParamName(m[1]) && k < 8) { params[m[1]] = 1; continue; }
+    return { error: r.error };
+  }
+  return { error: 'Too many unknown names' };
+}
+
+function paintOwn() {
+  const r = readOwn(mine.input.value);
+  const st = mine.status;
+  st.textContent = '';
+  st.className = 'mb-status';
+  $('#my-add').disabled = $('#my-hear').disabled = !!r.error;
+  if (r.error === 'empty') {
+    mine.draft = null;
+    st.textContent = 'τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.';
+    return;
+  }
+  if (r.error) { mine.draft = null; st.classList.add('bad'); st.textContent = r.error; return; }
+  mine.draft = r;
+  st.classList.add('ok');
+  st.append('✓ Plays');
+  if (r.readAs) st.append(' · read as ', h('code', { text: r.readAs }));
+  const names = Object.keys(r.params);
+  if (names.length) st.append(` · ${names.join(', ')} ${names.length > 1 ? 'become numbers' : 'becomes a number'} you can drag`);
+}
+
+function addOwn() {
+  const r = readOwn(mine.input.value);
+  if (r.error) { paintOwn(); mine.input.focus(); return; }
+  if (song.tracks.length >= 16) { toast('16 sounds is the most a beat can have'); return; }
+  const taken = new Set(song.tracks.map((t) => t.name));
+  let name = 'My sound';
+  for (let n = 2; taken.has(name); n++) name = `My sound ${n}`;
+  const usesPitch = /\bf\b/.test(r.equation);
+  const G = meter().G;
+  // one hit on every beat, so you hear it in the beat straight away
+  const pattern = usesPitch
+    ? Array.from({ length: colsPerBar() }, (_, i) => (i % G === 0 ? MY_NOTE : '.')).join(' ')
+    : Array.from({ length: colsPerBar() }, (_, i) => (i % G === 0 ? 'x' : '.')).join('');
+  song.tracks.push({
+    name, equation: r.equation, params: r.params,
+    ranges: Object.fromEntries(Object.keys(r.params).map((k) => [k, [0, 10]])),
+    pattern, rate: G, note: MY_NOTE, gain: 0.7, pan: 0,
+  });
+  selected = song.tracks.length - 1;
+  picked = null;
+  buildGrid(); buildInspector(); showSelected(); changed({ now: true });
+  if (!player.playing) hearSelected();
+  mine.input.value = '';
+  paintOwn();
+  toast(`Added ${name}: it plays on every beat. Tap its ring to change that.`);
+}
+
+mine.input.addEventListener('input', paintOwn);
+mine.input.addEventListener('blur', () => { mine.focused = false; });
+mine.input.addEventListener('focus', () => { mine.focused = true; });
+$('#mathbar').addEventListener('submit', (e) => { e.preventDefault(); addOwn(); });
+$('#my-hear').addEventListener('click', () => {
+  const r = mine.draft;
+  if (r) hearEquation({ equation: r.equation, params: r.params, f: noteToFreq(MY_NOTE), secs: 1 });
+});
+for (const [label, ex] of LAB_EXAMPLES) {
+  $('#my-try').append(h('button', { type: 'button', text: label, title: ex, onclick: () => { mine.input.value = ex; paintOwn(); $('#my-hear').click(); } }));
+}
+paintOwn();
 
 // --- Transport and actions ---------------------------------------------------------
 
@@ -1558,9 +1701,6 @@ function load(s) {
 }
 
 // cheat sheet
-const vars = $('#vars');
-for (const [k, v] of Object.entries(VARIABLES)) vars.append(h('dt', { text: k }), h('dd', { text: v }));
-$('#fns').textContent = [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS)].join(' ');
 
 // --- Start ---------------------------------------------------------------------------
 
