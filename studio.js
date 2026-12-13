@@ -612,7 +612,7 @@ function renderPlot(canvas, samples, secs, color) {
   arrow(Math.round(x0) + 0.5, yT - 9 * dpr, 0, -1);
 
   // ticks and labels
-  g.font = `${9.5 * dpr}px "JetBrains Mono", monospace`;
+  g.font = `500 ${9.5 * dpr}px Inter, system-ui, sans-serif`;
   g.fillStyle = 'rgba(200,200,215,0.75)';
   g.textBaseline = 'middle'; g.textAlign = 'right';
   for (const v of [1, 0, -1]) {

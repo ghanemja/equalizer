@@ -15,7 +15,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b10'/%3E%3Cpath d='M6 32 Q14 8 22 32 T38 32 T54 32' fill='none' stroke='%2300e5ff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=STIX+Two+Text:ital@0;1&family=Space+Grotesk:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=STIX+Two+Text:ital@0;1&display=swap">
   <link rel="stylesheet" href="./studio.css?v=dev">
   <script src="./analytics.js" data-goatcounter="ghanemja" data-site="equalizer"></script>
 </head>
@@ -47,7 +47,7 @@
 
   <main class="stage">
     <section class="orbit-wrap" aria-label="The beat">
-      <div class="orbit" id="orbit">
+      <div class="orbit-fit"><div class="orbit" id="orbit">
         <canvas id="scope" aria-hidden="true"></canvas>
         <svg id="rings" viewBox="0 0 1000 1000" aria-hidden="false"></svg>
         <div class="labels" id="labels"></div>
@@ -56,7 +56,7 @@
           <span id="play-label">Play</span>
           <output id="clock">0:00.0</output>
         </button>
-      </div>
+      </div></div>
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
       <form class="mathbar" id="mathbar" autocomplete="off">
