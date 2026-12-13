@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>equalizer · beats from math</title>
-  <meta name="claude:search" content="A DJ studio and step sequencer where every drum, bass line and melody is a math equation. Light up squares in the grid, turn knobs that are the numbers in each formula, paste your own equation to hear and plot it, and watch every sound graphed live. Dark console look with neon waveforms; a beat maker and synthesizer built from math.">
+  <meta name="claude:search" content="A beat maker where every drum, bass line and melody is a math equation. The loop is drawn as a circle: each sound is a ring of steps you tap, a hand sweeps round as it plays, and the play button sits in the middle over a circular scope. Open a sound to drag the numbers in its typeset equation and watch its graph change. A circular step sequencer and synthesizer built from math, neon on dark.">
   <meta name="description" content="A DJ studio where every sound is a math equation. Pick sounds, light up steps, turn the knobs.">
   <meta property="og:title" content="equalizer · beats from math">
   <meta property="og:description" content="A DJ studio where every drum, bass line and melody is a math equation you can tweak.">
@@ -20,45 +20,59 @@
   <script src="./analytics.js" data-goatcounter="ghanemja" data-site="equalizer"></script>
 </head>
 <body>
-  <header class="console">
+  <header class="topbar">
     <div class="brand">
       <svg viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12 Q8 0 14 12 T26 12 T38 12 T50 12"/></svg>
-      <div><b>equalizer</b><span>beats from math</span></div>
+      <b>equalizer</b>
     </div>
-
-    <div class="transport">
-      <button class="btn play" id="play" aria-label="Play" title="Play / stop (space)"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg><span id="play-label">Play</span></button>
-      <label class="lcd song"><span>Song</span><select id="song"></select></label>
-      <label class="lcd bpm"><span>Tempo</span><input id="bpm" type="number" min="40" max="220" step="1" value="120" aria-label="Tempo in BPM"></label>
-      <details class="groove" id="groove">
-        <summary class="lcd"><span>Groove</span><span id="groove-sum" class="sum">4 bars · 4/4</span></summary>
-        <div class="groove-panel">
-          <label class="field"><span>Bars in the loop</span><select id="bars"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
-          <label class="field"><span>Beats in a bar</span><select id="beats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-          <p class="small">4 is the usual feel, 3 a waltz, 5 or 7 an odd-time groove.</p>
-          <label class="field"><span>Squares in a beat</span><select id="steps"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
-          <p class="small">4 gives sixteenth notes, 3 triplets (a swingy shuffle), 2 eighths.</p>
-          <button class="mini-btn" id="random" type="button">Shuffle every knob</button>
-        </div>
-      </details>
-      <div class="lcd time"><span>Time</span><output id="clock">0:00.0</output></div>
-    </div>
-
-    <div class="actions">
-      <label class="vol" title="Master volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Master volume"></label>
-      <button class="btn text" id="export">Export WAV</button>
-      <button class="btn text accent" id="share">Share</button>
-      <button class="btn icon" id="help-btn" aria-label="Show the tour" title="Show me around">?</button>
-    </div>
+    <label class="pill song"><span class="sr">Song</span><select id="song" aria-label="Song"></select></label>
+    <label class="pill bpm"><input id="bpm" type="number" min="40" max="220" step="1" value="120" aria-label="Tempo in BPM"><span>bpm</span></label>
+    <details class="groove" id="groove">
+      <summary class="pill"><span id="groove-sum">4 bars · 4/4</span></summary>
+      <div class="groove-panel">
+        <label class="field"><span>Bars in the loop</span><select id="bars"><option>1</option><option>2</option><option selected>4</option><option>8</option></select></label>
+        <label class="field"><span>Beats in a bar</span><select id="beats"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        <p class="small">4 is the usual feel, 3 a waltz, 5 or 7 an odd-time groove.</p>
+        <label class="field"><span>Steps in a beat</span><select id="steps"><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></label>
+        <p class="small">4 gives sixteenth notes, 3 triplets (a swingy shuffle), 2 eighths.</p>
+        <button class="mini-btn" id="random" type="button">Shuffle every number</button>
+      </div>
+    </details>
+    <span class="grow"></span>
+    <label class="vol" title="Master volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Master volume"></label>
+    <button class="ghost" id="export">Export WAV</button>
+    <button class="cta" id="share">Share</button>
+    <button class="ghost round" id="help-btn" aria-label="Show me around" title="Show me around">?</button>
   </header>
 
-  <main class="studio">
-    <section class="seq-panel" aria-label="Step sequencer">
-      <div class="grid" id="grid"></div>
+  <main class="stage">
+    <section class="orbit-wrap" aria-label="The beat">
+      <div class="orbit" id="orbit">
+        <canvas id="scope" aria-hidden="true"></canvas>
+        <svg id="rings" viewBox="0 0 1000 1000" aria-hidden="false"></svg>
+        <div class="labels" id="labels"></div>
+        <button class="core" id="play" aria-label="Play" title="Play / stop (space)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5l12 7-12 7z"/><path class="i-stop" d="M7 7h10v10H7z"/></svg>
+          <span id="play-label">Play</span>
+          <output id="clock">0:00.0</output>
+        </button>
+      </div>
+      <nav class="barnav" id="barnav" aria-label="Bars"></nav>
+      <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
     </section>
 
-    <section class="editor" id="inspector" aria-label="Selected sound"></section>
+    <section class="card" id="inspector" aria-label="Selected sound"></section>
+  </main>
 
+  <dialog class="sheet" id="add-dialog" aria-labelledby="add-heading">
+    <div class="sheet-head">
+      <h2 id="add-heading">Add a sound</h2>
+      <button class="ghost round" id="add-close" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-body" id="add-body"></div>
+  </dialog>
+
+  <section class="below">
     <section class="feed" id="feed" aria-label="Live feed">
       <div class="feed-head">
         <div>
@@ -99,7 +113,7 @@
         </div>
       </details>
     </section>
-  </main>
+  </section>
 
   <dialog class="post-dialog" id="post-dialog" aria-labelledby="post-heading">
     <form method="dialog" id="post-form">

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Simpler studio layout: the step grid comes first, each row shows a live plot of its equation (replacing the separate math monitor), and one editor under the grid holds the selected sound's equation, knobs, plot, rhythm and effects. The equation lab became **+ New sound**, and bars, beats per bar and squares per beat moved into a Groove menu.
+- New studio design, Orbit: the loop is a circle with one ring per sound and the play button at its centre over a circular scope; sounds are named beside their rings. The selected sound's card shows its equation typeset as math, and every number in it, named or not, can be dragged to change the sound. A picker shows every preset with its wave. Bars, beats per bar and steps per beat sit in a Groove menu; the circle shows one bar at a time and follows the beat.
 - The studio also runs as a Claude artifact: there it exports MP3 (artifact downloads don't take WAV), share links point at the GitHub Pages site, and the live feed is hidden because its database can't be reached from the artifact sandbox.
 
 ## 0.1.0

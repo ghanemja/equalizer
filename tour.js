@@ -2,16 +2,15 @@
 // Shown once on a visitor's first visit (after the beat starts); "?" replays it; Skip ends it.
 
 const STEPS = [
-  { sel: '#play', title: 'Play and stop', text: 'Your beat is playing. Tap here, or press space, to stop and start it.' },
-  { sel: '.lcd.song', title: 'Pick a song', text: 'Every song here is built from math. Try a few, then make one your own.' },
-  { sel: '.track .cells', title: 'Tap squares to make a beat', text: 'Lit squares play. Tap any square to add or remove a hit.' },
-  { sel: '.track .row-name', title: 'Each row is an equation', text: "The little graph is the sound's equation, plotted. It lights up as the sound plays. Tap a row's name to open it below." },
-  { sel: '#inspector .ed-math', title: 'Every knob is a number', text: 'Turn a knob and you change a number in the equation. You can also edit the math itself.' },
-  { sel: '#inspector .ed-plot', title: 'Watch the math you hear', text: 'The selected sound, plotted over time. The bright part sweeps along the curve as it plays. Hear it plays one note.' },
-  { sel: '.rhythm-presets', title: 'Let math write the rhythm', text: 'Euclidean, Fibonacci, the golden ratio: one tap fills the row with a rhythm made from math.' },
-  { sel: '#groove', title: 'Change the feel', text: 'Groove sets the loop length and the beat: 3 beats per bar makes a waltz, 3 squares per beat makes triplets.' },
-  { sel: '.new-sound', title: 'Write your own sound', text: 'Paste a formula from Desmos, Wolfram Alpha, a textbook or LaTeX, and it becomes a new row you can hear.' },
-  { sel: '#feed', title: 'The live feed', text: 'Post your beat for everyone, or tap someone else\'s to hear it and remix it.' },
+  { sel: '#play', title: 'Play and stop', text: 'The beat is playing. Tap the centre, or press space, to stop and start it.' },
+  { sel: '#rings', title: 'The loop is a circle', text: 'Each ring is one sound, and the hand sweeps one bar around it. Tap any step to add or remove a hit.', target: () => document.querySelector('#orbit') },
+  { sel: '.ring-label .nm', title: 'Open a sound', text: "Tap a sound's name to open it in the card. You'll hear it too." },
+  { sel: '#inspector .eqn', title: 'Every sound is an equation', text: 'Drag any glowing number left or right: the sound and its graph change as you go.' },
+  { sel: '#inspector .big-plot', title: 'See what you hear', text: 'The equation drawn over time. The bright part sweeps along as the sound plays.' },
+  { sel: '.rhythm-presets', title: 'Let math write the rhythm', text: 'Euclidean, Fibonacci, the golden ratio: one tap fills the ring with a rhythm made from math.' },
+  { sel: '#barnav', title: 'One bar at a time', text: 'The circle shows one bar. Pick another, or let it follow the beat.' },
+  { sel: '.add-btn', title: 'Add a sound', text: 'Pick from the presets, or write your own equation: paste a formula from Desmos, a textbook or LaTeX.' },
+  { sel: '#feed', title: 'The live feed', text: "Post your beat for everyone, or tap someone else's to hear it and remix it." },
   { sel: '#share', title: 'Share it', text: 'Share copies a link to your beat: whoever opens it hears exactly what you made. Have fun!' },
 ];
 const STORAGE = 'eq-tour';
