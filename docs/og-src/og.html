@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&display=swap');
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#eaf4ff;
+ background:radial-gradient(700px 380px at 10% -10%,rgb(160 220 255/.25),transparent 65%),radial-gradient(900px 500px at 70% 120%,rgb(150 215 255/.45),transparent 70%),linear-gradient(180deg,#0d2742 0%,#174a78 60%,#2d74aa 100%)}
+.wrap{position:absolute;inset:0;display:grid;grid-template-columns:600px 1fr;align-items:center}
+.left{padding:0 0 0 64px;display:grid;gap:18px}
+.brand{display:flex;align-items:center;gap:14px;font-weight:800;font-size:30px;letter-spacing:-.01em}
+.brand svg{width:58px;height:30px;fill:none;stroke:#00e5ff;stroke-width:3.4;stroke-linecap:round;filter:drop-shadow(0 0 8px #00e5ff)}
+h1{font-size:70px;line-height:.98;font-weight:800;letter-spacing:-.035em}
+h1 span{color:#b6ff3c;text-shadow:0 0 30px rgb(182 255 60/.35)}
+p{font-size:23px;line-height:1.35;color:rgb(225 240 255/.86);white-space:nowrap;font-weight:500}
+.eq{display:grid;gap:12px;font:italic 25px/1 "STIX Two Text","Cambria Math","Times New Roman",serif;color:#d6ecff;padding:16px 18px 12px;border-radius:14px;background:rgb(6 22 38/.6);border:1px solid rgb(170 220 255/.18);justify-self:start;width:440px}
+#plot{width:404px;height:96px;display:block}
+.eq b{font-style:normal;font-weight:400;color:#ffb020}
+.rec{position:relative;justify-self:end;margin-right:-14px}
+.rec img{width:570px;border-radius:26px;box-shadow:0 40px 80px -30px #020c18,0 0 0 1px rgb(170 220 255/.15)}
+</style></head><body><div class="wrap">
+<div class="left">
+ <div class="brand"><svg viewBox="0 0 48 24"><path d="M2 12 Q8 0 14 12 T26 12 T38 12 T50 12"/></svg>equalizer</div>
+ <h1>Beats<br>from <span>math.</span></h1>
+ <p>An equalizer where every sound is an equation.</p>
+ <div class="eq"><span>kick(τ) = sin(2π·<b>48</b>τ)·e<sup>−<b>7</b>τ</sup></span><canvas id="plot"></canvas></div>
+</div>
+<div class="rec"><img src="og-record.png"></div>
+</div>
+<script>
+// the curve of the equation above, drawn like the studio's plots
+const c = document.getElementById('plot'), d = 2, W = 404, H = 96;
+c.width = W * d; c.height = H * d;
+const g = c.getContext('2d'); g.scale(d, d);
+const x0 = 6, x1 = W - 6, ym = H / 2, amp = H / 2 - 8, secs = 0.5, n = 1400;
+g.strokeStyle = 'rgba(170,220,255,.18)'; g.lineWidth = 1;
+g.beginPath(); g.moveTo(x0, ym); g.lineTo(x1, ym); g.stroke();
+const f = (t) => Math.sin(2 * Math.PI * 48 * t) * Math.exp(-7 * t);
+const col = '#ff3cac';
+g.save(); g.shadowColor = col; g.shadowBlur = 10;
+g.strokeStyle = col; g.lineWidth = 2.2; g.lineJoin = 'round';
+g.beginPath();
+for (let i = 0; i <= n; i++) { const t = (i / n) * secs, x = x0 + (i / n) * (x1 - x0), y = ym - f(t) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+g.stroke(); g.restore();
+// the envelope e^(-7τ), dashed, so you see the fade the 7 controls
+g.setLineDash([4, 4]); g.strokeStyle = 'rgba(255,176,32,.85)'; g.lineWidth = 1.4;
+for (const s of [1, -1]) { g.beginPath(); for (let i = 0; i <= 200; i++) { const t = (i / 200) * secs, x = x0 + (i / 200) * (x1 - x0), y = ym - s * Math.exp(-7 * t) * amp; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+</script></body></html>

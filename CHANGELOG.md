@@ -1,5 +1,9 @@
 # Changelog
 
+## A new link preview
+
+- `docs/og.png`, the picture shown when the site is shared, is the current app: the record playing, "Beats from math.", "An equalizer where every sound is an equation." and a kick drum's equation with its plot. Its source is `docs/og-src/og.html` (open it in a browser at 1200×630 and screenshot to remake it). Large-image cards on X and others.
+
 ## A shorter guide
 
 - Every guide step is a short instruction and one line: Press play · Tap 3 squares · Change a note · Drag a slider · Write your own · Press Done · Listen. The step counter and "Your turn" lines are gone; the dots show where you are, and a step that wants 3 taps counts them (1 / 3).
