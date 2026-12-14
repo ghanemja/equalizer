@@ -16,9 +16,8 @@ const STEPS = [
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
     text: 'Optional: tap a Try example, or type any formula, and press Add to beat. It becomes a new ring.',
     altText: 'Optional: tap Write your own sound, then type any formula (or tap an example) and press Add to beat.' },
-  { sel: '#post-btn', alt: '#share', title: "That's a beat!",
-    text: 'Post it to the feed so others can play and remix it. You can replay this guide any time with ?.',
-    altText: 'Share copies a link to your beat. You can replay this guide any time with ?.' },
+  { sel: '#listen-btn', title: "That's a beat!",
+    text: 'Tap Done · Listen to press it onto a record and watch it play. Share copies a link. Replay this guide any time with ?.' },
 ];
 const STORAGE = 'eq-tour';
 

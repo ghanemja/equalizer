@@ -1505,6 +1505,7 @@ function stop() {
   lastCol = -1;
   playingBar = -1;
   paintBarnav();
+  did('stop');
 }
 
 $('#play').addEventListener('click', () => (player.playing ? stop() : play()));
@@ -1711,6 +1712,7 @@ function load(s) {
   $('#inspector').textContent = '';
   buildInspector();
   showSelected();
+  did('load');
 }
 
 
@@ -1932,129 +1934,266 @@ document.addEventListener('eq:step', () => { if (++stepTaps >= 3) reveal('mixer'
 document.addEventListener('eq:shape', () => reveal('mixer'));
 paintUI();
 
-// --- The CD: the page opens on a disc ------------------------------------------------------
-// Its grooves are the beat's own rings (one per sound, a mark for every hit), so when you tap it
-// the disc spins up and flies into the circle, where those same rings carry on as the player.
-// Browsers only allow audio after a tap or key press, and that tap is the one that starts it.
+// --- Listen mode: the finished record ------------------------------------------------------
+// The page opens on the song as a CD. Its grooves are the real score: one ring per sound, a mark
+// at the moment of every hit. While it plays the disc turns once per loop under a laser at the
+// top, so each mark reaches the laser exactly when you hear it, and lights up and throws sparks.
+// "Remix this song" flies the disc into the circle editor; "Done · Listen" brings it back.
 const APP_NAME = 'equalizer';
 const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: '#9d7bff', fx: '#b6ff3c' };
 
-(function cdIntro() {
+const listen = (() => {
   const svgNS = 'http://www.w3.org/2000/svg';
   const mk = (tag, attrs) => { const el = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
   const grooves = mk('svg', { class: 'cd__grooves', viewBox: '0 0 1000 1000', 'aria-hidden': 'true' });
-  const title = h('i');
-  const say = h('small', { text: '▶ play' });
-  // The centre label is the play button and stays still so it can be read; the disc spins under it.
-  // Each coloured groove is one sound: tap it to switch that sound on or off before you play.
+  const spin = h('span', { class: 'cd__spin' }, h('span', { class: 'cd__shine' }), grooves);
+  const labelTitle = h('i');
+  const say = h('small');
   const label = h('button', { class: 'cd__label', type: 'button' },
-    h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), title), h('span', { class: 'cd__hole' }), say);
-  const disc = h('div', { class: 'cd' },
-    h('span', { class: 'cd__spin' }, h('span', { class: 'cd__shine' }), grooves), label);
+    h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), labelTitle), h('span', { class: 'cd__hole' }), say);
+  const sparks = h('canvas', { class: 'cd__sparks', 'aria-hidden': 'true' });
+  const disc = h('div', { class: 'cd' }, spin, h('span', { class: 'cd__laser', 'aria-hidden': 'true' }), label);
+  const stage = h('div', { class: 'listen__stage' }, disc, sparks);
+
+  const title = h('h1', { class: 'listen__title' });
+  const meta = h('p', { class: 'listen__meta' });
   const chips = h('div', { class: 'cd-chips', role: 'group', 'aria-label': 'Sounds on this record: tap to switch one on or off' });
   const ids = Object.keys(SONGS);
   const count = h('span', { class: 'cd-pick__n' });
+  const playBtn = h('button', { class: 'listen__play', type: 'button' });
+  const remix = h('button', { class: 'listen__remix', type: 'button', onclick: () => edit() },
+    h('span', { 'aria-hidden': 'true', text: '◎' }), 'Remix this song');
+  const minipads = h('div', { class: 'listen__pads', role: 'group', 'aria-label': 'Live effects: hold one while it plays' },
+    ...[['filter', 'Filter', '--cyan'], ['echo', 'Echo', '--violet'], ['stutter', 'Stutter', '--amber'], ['build', 'Build', '--lime']].map(([fx, name, c], k) => {
+      const b = h('button', { class: 'listen__pad', type: 'button', style: `--c: var(${c})`, title: `Hold for ${name.toLowerCase()} (key ${k + 1})` }, h('b', { text: name }), h('small', { text: `hold · ${k + 1}` }));
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); padFx(fx, true); });
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { b.classList.remove('on'); padFx(fx, false); });
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+      return b;
+    }));
+  const root = h('div', { class: 'listen', role: 'region', 'aria-label': 'Now playing' },
+    h('div', { class: 'listen__bg' }),
+    h('header', { class: 'listen__bar' },
+      h('div', { class: 'brand' }, (() => { const s = mk('svg', { viewBox: '0 0 48 24', 'aria-hidden': 'true' }); s.append(mk('path', { d: 'M2 12 Q8 0 14 12 T26 12 T38 12 T50 12' })); return s; })(), h('b', { text: APP_NAME })),
+      h('span', { class: 'grow' }),
+      h('button', { class: 'ghost', type: 'button', text: 'Share', onclick: () => $('#share').click() })),
+    h('div', { class: 'listen__head' }, title, meta),
+    stage, chips,
+    h('div', { class: 'listen__controls' },
+      h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Previous record', text: '‹', onclick: () => step(-1) }),
+      playBtn,
+      h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Next record', text: '›', onclick: () => step(1) }),
+      remix),
+    minipads,
+    h('p', { class: 'listen__note' }, count, ' · tap a coloured ring to switch that sound on or off'));
+
+  // --- The record: grooves from the song's real hit times -------------------------------
+  let rings = [];            // { t, index, r, marks: [{ time, el }], g }
+  let loopLen = 1;
+  function paint() {
+    title.textContent = song.title;
+    labelTitle.textContent = song.title;
+    const at = ids.indexOf(songPick.value);
+    count.textContent = at < 0 ? song.title : `Record ${at + 1} of ${ids.length}`;
+    if (!triggerCache) computeTriggers();
+    loopLen = songDuration(song);
+    const live = song.tracks.map((t, index) => ({ t, index })).filter(({ t }) => !problem(t)).slice(0, 14);
+    meta.textContent = `${live.length} sounds · ${song.bpm} bpm · every one of them a math equation`;
+    grooves.textContent = '';
+    chips.textContent = '';
+    const outer = 472, inner = 222, pitch = Math.min(38, (outer - inner) / Math.max(1, live.length));
+    const w = (pitch * 0.62).toFixed(1);
+    rings = live.map(({ t, index }, i) => {
+      const r = outer - pitch * (i + 0.5);
+      const color = KIND_COLORS[kindOf(t)];
+      const g = mk('g', { class: `cd__ring${t.mute ? ' off' : ''}`, style: `--c: ${color}` });
+      g.append(mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-opacity': '.12', 'stroke-width': w }));
+      const trs = triggerCache?.[index] ?? [];
+      const marks = trs.map((tr, k) => {
+        // a mark lasts as long as the note does, but never runs into the next hit
+        const next = k + 1 < trs.length ? trs[k + 1].time : trs[0].time + loopLen;
+        const secs = Math.max(0.03, Math.min((tr.end ?? tr.time + 0.1) - tr.time, next - tr.time) * 0.78);
+        const a0 = (tr.time / loopLen) * 2 * Math.PI;
+        const a1 = a0 + Math.min((secs / loopLen) * 2 * Math.PI, 2 * Math.PI - 0.05);
+        const pt = (a) => [500 + r * Math.sin(a), 500 - r * Math.cos(a)];
+        const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+        const el = mk('path', { class: 'cd__mark', d: `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`,
+          stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', fill: 'none' });
+        g.append(el);
+        return { time: tr.time, el };
+      });
+      const hit = mk('circle', { class: 'cd__hit', cx: 500, cy: 500, r, fill: 'none', stroke: 'transparent', 'stroke-width': pitch.toFixed(1) });
+      hit.addEventListener('click', () => toggle(t));
+      hit.addEventListener('pointerenter', () => hot(i));
+      hit.addEventListener('pointerleave', () => hot(-1));
+      g.append(hit);
+      grooves.append(g);
+      const chip = h('button', { class: `cd-chip${t.mute ? ' off' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(!t.mute),
+        style: `--c: ${color}`, text: t.name, title: `${t.name}: tap to switch ${t.mute ? 'on' : 'off'}`, onclick: () => { toggle(t); chips.children[i]?.focus(); } });
+      chip.addEventListener('pointerenter', () => hot(i));
+      chip.addEventListener('pointerleave', () => hot(-1));
+      chips.append(chip);
+      return { t, index, r, marks, g };
+    });
+    root.style.setProperty('--glow', KIND_COLORS[kindOf(live[0]?.t ?? {})] ?? '#00e5ff');
+    paintPlay();
+  }
+  const toggle = (t) => { t.mute = !t.mute; buildGrid(); changed({ now: true }); paint(); };
+  const hot = (i) => {
+    rings.forEach((r, k) => r.g.classList.toggle('hot', k === i));
+    [...chips.children].forEach((c, k) => c.classList.toggle('hot', k === i));
+    paintPlay(rings[i]);
+  };
+  function paintPlay(ring) {
+    const on = player.playing;
+    playBtn.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>Pause'
+      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>Play';
+    playBtn.setAttribute('aria-label', on ? 'Pause' : `Play ${song.title}`);
+    label.setAttribute('aria-label', on ? 'Pause' : `Play ${song.title}`);
+    say.textContent = ring ? `${ring.t.name}: ${ring.t.mute ? 'off' : 'on'}` : on ? '❚❚ pause' : '▶ play';
+    root.classList.toggle('playing', on);
+  }
   const step = (d) => {
     const at = ids.indexOf(songPick.value);
     songPick.value = ids[((at < 0 ? 0 : at + d) % ids.length + ids.length) % ids.length];
     songPick.dispatchEvent(new Event('change'));
-    paint();
   };
-  const pick = h('div', { class: 'cd-pick' },
-    h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Previous record', text: '‹', onclick: (e) => { e.stopPropagation(); step(-1); } }),
-    count,
-    h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Next record', text: '›', onclick: (e) => { e.stopPropagation(); step(1); } }));
-  const intro = h('div', { class: 'cd-intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pick a record and play it' },
-    h('div', { class: 'cd-intro__bg' }),
-    h('p', { class: 'cd-intro__top', text: 'Every sound on this record is a math equation.' }),
-    disc, chips, pick,
-    h('p', { class: 'cd-intro__note', text: 'Tap a coloured ring to switch that sound on or off · tap the middle to play' }));
+  const toggleplay = () => { unlockAudio(); (player.playing ? stop : play)(); };
+  playBtn.addEventListener('click', toggleplay);
+  label.addEventListener('click', toggleplay);
 
-  const toggle = (t) => { t.mute = !t.mute; buildGrid(); changed(); paint(); };
-  const hot = (i) => {
-    grooves.querySelectorAll('.cd__ring').forEach((g, k) => g.classList.toggle('hot', k === i));
-    chips.querySelectorAll('.cd-chip').forEach((c, k) => c.classList.toggle('hot', k === i));
-    const t = rings[i];
-    say.textContent = t ? `${t.name}: ${t.mute ? 'off' : 'on'}` : '▶ play';
-  };
-  let rings = [];
-
-  // The grooves: each sound's ring, from the rim inwards, with a mark for every hit in its pattern.
-  function paint() {
-    title.textContent = song.title;
-    label.setAttribute('aria-label', `Play ${song.title}`);
-    const at = ids.indexOf(songPick.value);
-    count.textContent = at < 0 ? song.title : `Record ${at + 1} of ${ids.length}`;
-    grooves.textContent = '';
-    chips.textContent = '';
-    const tracks = rings = song.tracks.filter((t) => !problem(t)).slice(0, 12);
-    const outer = 470, inner = 215, pitch = Math.min(40, (outer - inner) / Math.max(1, tracks.length));
-    tracks.forEach((t, i) => {
-      const r = outer - pitch * (i + 0.5);
-      const color = KIND_COLORS[kindOf(t)];
-      const ring = mk('g', { class: `cd__ring${t.mute ? ' off' : ''}` });
-      grooves.append(ring);
-      ring.append(mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-opacity': '.13', 'stroke-width': (pitch * 0.62).toFixed(1) }));
-      const toks = tokensOf(t).toks;
-      const n = Math.max(1, toks.length), arc = (2 * Math.PI * r) / n;
-      const dash = mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-width': (pitch * 0.62).toFixed(1),
-        'stroke-linecap': 'round', transform: 'rotate(-90 500 500)', 'stroke-dasharray': toks.map((k) => (isHit(k) ? `${(arc * 0.55).toFixed(1)} ${(arc * 0.45).toFixed(1)}` : `0 ${arc.toFixed(1)}`)).join(' ') });
-      ring.append(dash);
-      // a wide invisible band over the groove takes the taps
-      const hit = mk('circle', { class: 'cd__hit', cx: 500, cy: 500, r, fill: 'none', stroke: 'transparent', 'stroke-width': pitch.toFixed(1) });
-      hit.addEventListener('click', (e) => { e.stopPropagation(); toggle(t); hot(i); });
-      hit.addEventListener('pointerenter', () => hot(i));
-      hit.addEventListener('pointerleave', () => hot(-1));
-      ring.append(hit);
-      const chip = h('button', { class: `cd-chip${t.mute ? ' off' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(!t.mute),
-        style: `--c: ${color}`, text: t.name, title: t.mute ? `${t.name} is off: tap to switch it on` : `${t.name} is on: tap to switch it off`,
-        onclick: () => { toggle(t); chips.children[i]?.focus(); } });
-      chip.addEventListener('pointerenter', () => hot(i));
-      chip.addEventListener('pointerleave', () => hot(-1));
-      chips.append(chip);
-    });
-    intro.style.setProperty('--glow', KIND_COLORS[kindOf(tracks[0] ?? {})] ?? '#00e5ff');
+  // --- Each frame: turn the disc, light the marks that reach the laser, throw sparks ----
+  let angle = 0, lastPos = null, lastNow = 0, open = true;
+  const flying = [];
+  function tick(now) {
+    if (!open) return;
+    const dt = Math.min(0.05, (now - (lastNow || now)) / 1000);
+    lastNow = now;
+    if (player.playing) {
+      const pos = player.position % loopLen;
+      angle = -(pos / loopLen) * 360;
+      if (lastPos != null) {
+        const wrapped = pos < lastPos;
+        for (const ring of rings) {
+          if (ring.t.mute) continue;
+          for (const m of ring.marks) {
+            const crossed = wrapped ? (m.time > lastPos || m.time <= pos) : (m.time > lastPos && m.time <= pos);
+            if (crossed) strike(ring, m);
+          }
+        }
+      }
+      lastPos = pos;
+    } else {
+      lastPos = null;
+      if (!reduce.matches) angle -= dt * 7;
+    }
+    spin.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+    root.style.setProperty('--pulse', pulse.toFixed(3));
+    rings.forEach((ring) => ring.g.style.setProperty('--lvl', (channels[ring.index]?.level ?? 0).toFixed(2)));
+    drawSparks(dt);
   }
-  paint();
-  document.body.append(intro);
-  document.documentElement.classList.add('splash-open');
+  function strike(ring, m) {
+    m.el.animate([{ opacity: 1, strokeWidth: ring.g.firstChild.getAttribute('stroke-width') * 1.7, filter: 'brightness(1.8)' }, {}], { duration: 420, easing: 'ease-out' });
+    if (reduce.matches) return;
+    const color = getComputedStyle(ring.g).getPropertyValue('--c').trim();
+    const box = disc.getBoundingClientRect(), sbox = sparks.getBoundingClientRect();
+    const k = box.width / 1000;
+    const x = box.left - sbox.left + box.width / 2, y = box.top - sbox.top + box.height / 2 - ring.r * k;
+    for (let n = 0; n < 7; n++) {
+      const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+      const v = 60 + Math.random() * 160;
+      flying.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, color, size: 1.5 + Math.random() * 2.5 });
+    }
+    if (flying.length > 400) flying.splice(0, flying.length - 400);
+  }
+  function drawSparks(dt) {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const w = Math.round(sparks.clientWidth * dpr), hh = Math.round(sparks.clientHeight * dpr);
+    if (sparks.width !== w || sparks.height !== hh) { sparks.width = w; sparks.height = hh; }
+    const g = sparks.getContext('2d');
+    g.clearRect(0, 0, w, hh);
+    if (!flying.length) return;
+    g.globalCompositeOperation = 'lighter';
+    for (let i = flying.length - 1; i >= 0; i--) {
+      const p = flying[i];
+      p.life -= dt * 1.6;
+      if (p.life <= 0) { flying.splice(i, 1); continue; }
+      p.vy += 220 * dt;            // a little gravity
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = Math.max(0, p.life);
+      g.fillStyle = p.color; g.shadowColor = p.color; g.shadowBlur = 12 * dpr;
+      g.beginPath(); g.arc(p.x * dpr, p.y * dpr, p.size * dpr * p.life, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
 
-  let started = false;
-  const start = (e) => {
-    if (started) return;
-    started = true;
-    e?.preventDefault();
-    unlockAudio();
-    play();
-    document.removeEventListener('keydown', onKey, true);
-    document.documentElement.classList.remove('splash-open');
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finish = () => { intro.remove(); firstTour(); soundCheck(); };
-    if (still) { intro.classList.add('cd-intro--out'); setTimeout(finish, 300); return; }
-    // Fly the disc onto the circle: same centre, rim on the outer ring.
-    const from = disc.getBoundingClientRect();
-    const orbit = $('#orbit');
-    if (orbit.getBoundingClientRect().top > innerHeight * 0.6) orbit.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const to = orbit.getBoundingClientRect();
+  // --- Moving between the record and the editor ------------------------------------------
+  const discFly = (to, from, reverse) => {
     const size = to.width * (2 * O.outer + 20) / 1000;
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    intro.classList.add('cd-intro--go');
-    orbit.classList.add('arriving');
-    disc.animate([
+    const there = `translate(${dx}px, ${dy}px) scale(${size / from.width})`;
+    const frames = reverse ? [
+      { transform: there, opacity: 0 },
+      { transform: there, opacity: 0.9, offset: 0.2 },
+      { transform: 'translate(0, 0) scale(1.04)', opacity: 1, offset: 0.82 },
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+    ] : [
       { transform: 'translate(0, 0) scale(1)', opacity: 1 },
       { transform: 'translate(0, 0) scale(1.04)', opacity: 1, offset: 0.18 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${size / from.width})`, opacity: 0.9, offset: 0.8 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${size / from.width})`, opacity: 0 },
-    ], { duration: 1150, easing: 'cubic-bezier(.6, 0, .25, 1)', fill: 'forwards' });
-    setTimeout(() => orbit.classList.remove('arriving'), 1600);
-    setTimeout(finish, 1200);
+      { transform: there, opacity: 0.9, offset: 0.8 },
+      { transform: there, opacity: 0 },
+    ];
+    return disc.animate(frames, { duration: 1100, easing: 'cubic-bezier(.6, 0, .25, 1)', fill: 'both' });
   };
-  const onKey = (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); return; }
-    if (e.key === 'Tab' || e.target.closest?.('.cd-pick, .cd-chips')) return;
-    if (e.key === 'Enter' || e.key === ' ' || e.key.length === 1) start(e);
-  };
-  label.addEventListener('click', start);
-  document.addEventListener('keydown', onKey, true);
+  let entered = false;
+  function edit() {
+    if (!open) return;
+    open = false;
+    document.documentElement.classList.remove('listening');
+    const orbit = $('#orbit');
+    const finish = () => {
+      root.hidden = true;
+      root.classList.remove('leaving');
+      disc.getAnimations().forEach((a) => a.cancel());
+      if (!entered) { entered = true; firstTour(); }
+    };
+    if (reduce.matches) { finish(); return; }
+    root.classList.add('leaving');
+    orbit.classList.add('arriving');
+    discFly(orbit.getBoundingClientRect(), disc.getBoundingClientRect(), false);
+    setTimeout(() => orbit.classList.remove('arriving'), 1500);
+    setTimeout(finish, 1150);
+  }
+  function show() {
+    if (open) return;
+    open = true;
+    paint();
+    root.hidden = false;
+    document.documentElement.classList.add('listening');
+    requestAnimationFrame(frameLoop);
+    if (reduce.matches) return;
+    root.classList.add('coming');
+    discFly($('#orbit').getBoundingClientRect(), disc.getBoundingClientRect(), true).finished
+      .then(() => { disc.getAnimations().forEach((a) => a.cancel()); root.classList.remove('coming'); }).catch(() => {});
+  }
+  const frameLoop = (now) => { if (!open) return; tick(now); requestAnimationFrame(frameLoop); };
+
+  document.addEventListener('keydown', (e) => {
+    if (!open || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); }
+    if (e.key === 'Escape' && !document.querySelector('.tour')) { e.preventDefault(); edit(); }
+  });
+  // A new song (picked here, from the feed, or a share link) redraws the record.
+  document.addEventListener('eq:load', () => open && paint());
+  document.addEventListener('eq:play', () => paintPlay());
+  document.addEventListener('eq:stop', () => paintPlay());
+
+  document.body.append(root);
+  document.documentElement.classList.add('listening');
+  paint();
+  requestAnimationFrame(frameLoop);
+  return { show, edit, paint, get open() { return open; } };
 })();
+$('#listen-btn').addEventListener('click', () => listen.show());

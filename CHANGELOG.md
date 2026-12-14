@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Listen mode: the circle is the editor and the CD is the finished record. The page opens on the record, which turns once per loop under a laser. Every coloured mark is a real hit at its real time, and it lights and throws sparks as the laser crosses it. The disc breathes with the kick and the rings glow with their sound's level. "Remix this song" flies the disc into the circle to edit; "◉ Done · Listen" presses your edit back onto the record. ‹ › and ← → flip records, the pads work here too, and Esc goes to the editor.
+
 - Simple first: a first visit shows only the circle, play and the pads. The sound card appears when you tap a ring, the mixer once you shape a sound or add a few hits, and the equation box behind "Write your own sound". "All controls" shows everything; what you've unlocked stays on later visits.
 - The CD's coloured grooves are switches: tap one (or its chip below the disc) to switch that sound on or off before you play. The centre label is the play button.
 
