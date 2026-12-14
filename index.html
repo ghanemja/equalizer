@@ -48,16 +48,13 @@
   </header>
 
   <main class="stage">
-    <section class="studio" id="studio" aria-label="Equation studio" data-mode="write">
+    <section class="studio" id="studio" aria-label="Equation studio" data-mode="sound">
       <div class="studio-head">
-        <h2 class="studio-title">Equation studio</h2>
-        <div class="studio-tabs" role="tablist" aria-label="What the studio shows">
-          <button class="studio-tab" id="write-math" type="button" role="tab">✎ New sound</button>
-          <button class="studio-tab" id="sel-tab" type="button" role="tab"><span class="dot" aria-hidden="true"></span><span id="sel-tab-name">Sound</span></button>
-        </div>
+        <h2 class="studio-title" id="studio-title">Equation studio</h2>
+        <button class="ghost studio-back" id="studio-back" type="button" hidden>← Back to <span id="back-name">sound</span></button>
       </div>
       <form class="mathbar" id="mathbar" autocomplete="off">
-        <p class="mb-lead">Type any equation. Hear it on its own and watch its plot, then add it to your beat.</p>
+        <p class="mb-lead"><b>New sound.</b> Type any equation, hear it on its own and watch its plot, then add it to your beat.</p>
         <div class="mb-row">
           <span class="lhs"><i>f</i>(<i>τ</i>) =</span>
           <input id="my-eq" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="sin(2π f τ) · e^(−4τ)" aria-label="Your equation">
@@ -69,6 +66,7 @@
         </div>
         <p class="mb-status" id="my-status" role="status">τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.</p>
         <div class="vars-inline examples" id="my-try"><span>Try</span></div>
+        <button class="linkish" id="my-ready" type="button">Or pick a ready-made instrument →</button>
       </form>
       <section class="card" id="inspector" aria-label="Selected sound"></section>
     </section>

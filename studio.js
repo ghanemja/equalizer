@@ -353,7 +353,7 @@ function buildGrid() {
 
   if (song.tracks.length < 16) {
     lanes.append(h('div', { class: 'lane add' }, h('div', { class: 'ring-label add lane-name' },
-      h('button', { class: 'add-btn', text: '+ Add sound', onclick: openAdd }))));
+      h('button', { class: 'add-btn', id: 'write-math', text: '+ Add sound', title: 'Write a new sound in the studio', onclick: () => { reveal('math'); newSound(); } }))));
   }
   // every row's plot: dim when quiet, lighting up along its curve each time it plays
   plots = rows.map((r) => ({ el: r.el, canvas: r.spark, cache: null, track: r.track, spark: true }));
@@ -449,9 +449,13 @@ function setStudio(mode) {
   const st = $('#studio');
   if (st.dataset.mode === mode) return;
   st.dataset.mode = mode;
-  $('#write-math').setAttribute('aria-selected', String(mode === 'write'));
-  $('#sel-tab').setAttribute('aria-selected', String(mode === 'sound'));
+  paintStudioHead();
+  $('#write-math')?.classList.toggle('on', mode === 'write');
   if (mode === 'write') requestAnimationFrame(() => paintDraft());
+}
+function paintStudioHead() {
+  const writing = $('#studio').dataset.mode === 'write';
+  $('#studio-back').hidden = !writing || !song.tracks[selected];
 }
 
 function markSelected() {
@@ -460,9 +464,9 @@ function markSelected() {
     r.label.classList.toggle('selected', i === selected);
   });
   const t = song.tracks[selected];
-  $('#sel-tab').hidden = !t;
-  if (t) { $('#sel-tab-name').textContent = t.name; $('#sel-tab').dataset.kind = kindOf(t); }
+  if (t) $('#back-name').textContent = t.name;
   if (!t && studioMode() === 'sound') setStudio('write');
+  paintStudioHead();
   paintChannels();
 }
 
@@ -2031,8 +2035,38 @@ if (!initial) {
   if (pickable) { load(last.song); songPick.value = last.pick; }
   else { load(structuredClone(SONGS.fib)); songPick.value = 'fib'; }
   lastPick = songPick.value;
-  firstTour();
+  let started = false;
+  try { started = !!localStorage.getItem('eq-started'); } catch {}
+  if (!last && !tourSeen() && !started) startChooser(); else firstTour();
 } else load(initial);
+
+/** A first visit asks how to begin: change a finished song, or an empty beat and your own first sound. */
+function startChooser() {
+  const close = (el) => { try { localStorage.setItem('eq-started', '1'); } catch {} el.classList.add('leaving'); setTimeout(() => el.remove(), 260); };
+  const root = h('div', { class: 'start', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'start-title' },
+    h('div', { class: 'start__box' },
+      h('p', { class: 'start__kicker', text: 'equalizer · beats from math' }),
+      h('h1', { id: 'start-title', text: 'How do you want to start?' }),
+      h('div', { class: 'start__picks' },
+        h('button', { class: 'start__pick', type: 'button', onclick: () => {
+          close(root); window.track?.('start: remix');
+          select(0); firstTour();
+        } }, h('span', { class: 'start__ico', text: '▶' }), h('b', { text: 'Remix a song' }),
+          h('small', { text: `Start from ${song.title}. Hear it, then change the beat, the notes and the math.` })),
+        h('button', { class: 'start__pick', type: 'button', onclick: () => {
+          close(root); window.track?.('start: scratch');
+          songPick.value = 'mine'; lastPick = 'mine';
+          load(storedMine() ?? structuredClone(STARTER));
+          changed({ now: true });
+          try { localStorage.setItem('eq-tour', 'done'); } catch {} // the guide walks through a finished song
+          newSound();
+          toast('Write your first sound on the left, or tap squares in the beat to add hits.');
+        } }, h('span', { class: 'start__ico', text: '✎' }), h('b', { text: 'Start from scratch' }),
+          h('small', { text: 'An empty beat. Write your first sound as an equation, hear it, and add it.' }))),
+      h('p', { class: 'start__foot', text: 'You can switch any time from the song menu at the top.' })));
+  document.body.append(root);
+  root.querySelector('.start__pick').focus();
+}
 requestAnimationFrame(frame);
 
 // The sticky side panels sit just under the top bar, however many rows it wraps to.
@@ -2100,8 +2134,8 @@ function reveal(part) {
   el?.classList.add('appear');
   setTimeout(() => el?.classList.remove('appear'), 800);
 }
-$('#write-math').addEventListener('click', () => { reveal('math'); newSound(); });
-$('#sel-tab').addEventListener('click', () => { if (song.tracks[selected]) select(selected); else if (song.tracks.length) select(0); });
+$('#studio-back').addEventListener('click', () => { if (song.tracks[selected]) select(selected); });
+$('#my-ready').addEventListener('click', openAdd);
 document.addEventListener('eq:step', () => { if (++stepTaps >= 3) reveal('mixer'); });
 document.addEventListener('eq:shape', () => reveal('mixer'));
 paintUI();

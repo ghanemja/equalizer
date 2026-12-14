@@ -15,9 +15,9 @@ const STEPS = [
     enter: () => document.querySelector('#inspector')?._show?.('sound'),
     text: 'This is the equation studio. Drag a slider and listen. The math is the sound itself: its numbers move with the sliders, and you can drag them too.' },
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
-    enter: () => { const tab = document.querySelector('#write-math'); if (tab?.getAttribute('aria-selected') !== 'true') tab?.click(); },
+    enter: () => { if (document.querySelector('#studio')?.dataset.mode !== 'write') document.querySelector('#write-math')?.click(); },
     text: 'Optional: type any formula (or tap a Try example), press Hear it to hear it alone, then Add to beat. It becomes a new row.',
-    altText: 'Optional: tap New sound in the studio, type any formula (or tap an example), hear it, then press Add to beat.' },
+    altText: 'Optional: tap + Add sound under the beat, type any formula (or tap an example), hear it, then press Add to beat.' },
   { sel: '#listen-btn', title: "That's your beat!",
     text: 'Tap Done · Listen to press it onto a record and watch it play. The menu at the top has more songs, and My beat is a blank one to make your own.' },
 ];

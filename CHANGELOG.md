@@ -1,5 +1,10 @@
 # Changelog
 
+## One thing at a time in the studio, and a way to start
+
+- The studio has no tabs any more: it shows the sound you tapped, with its steps 1 2 3. + Add sound under the beat opens the equation writer there ("Equation studio · New sound"), with ← Back to the sound you had open, and a link to the ready-made instruments.
+- A first visit asks how to start: Remix a song (Fibonacci Funk, with the guide) or Start from scratch (an empty My beat, straight into writing your first sound). The choice is remembered, and the song menu still switches any time.
+
 ## Keyboard piano, and a sound card in three steps
 
 - Your computer keyboard plays the piano, like a music app: A S D F G H J K are the white keys (A is C), W E T Y U O P the black ones, Z and X move down or up an octave, Shift adds to a chord. Each piano key shows its letter. After you tap a lit square in a row, the next key you play sets that note.
