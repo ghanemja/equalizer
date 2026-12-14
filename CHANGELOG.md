@@ -1,5 +1,9 @@
 # Changelog
 
+## A shorter guide
+
+- Every guide step is a short instruction and one line: Press play · Tap 3 squares · Change a note · Drag a slider · Write your own · Press Done · Listen. The step counter and "Your turn" lines are gone; the dots show where you are, and a step that wants 3 taps counts them (1 / 3).
+
 ## One thing at a time in the studio, and a way to start
 
 - The studio has no tabs any more: it shows the sound you tapped, with its steps 1 2 3. + Add sound under the beat opens the equation writer there ("Equation studio · New sound"), with ← Back to the sound you had open, and a link to the ready-made instruments.

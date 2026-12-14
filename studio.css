@@ -1350,3 +1350,4 @@ footer a { color: #fff; }
 .start__pick + .start__pick .start__ico { background: var(--cyan); }
 .start__foot { margin: 0; color: var(--muted); font-size: 13px; }
 .studio-back[hidden] { display: none; }
+.tour__count { display: none; }

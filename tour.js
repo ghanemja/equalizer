@@ -4,22 +4,22 @@
 
 const STEPS = [
   { sel: '#play', on: 'play', title: 'Press play',
-    text: 'Press Play (or the space bar) to hear the beat.',
+    text: 'Or press space.',
     already: () => document.querySelector('#play')?.classList.contains('on'),
-    alreadyText: "It's playing. The green line shows where the loop is." },
-  { sel: '#orbit', on: 'step', count: 3, title: 'Change the beat',
-    text: 'Each row is one sound, and the loop plays left to right. Tap 3 squares to add hits, or tap lit ones to take them away.' },
+    alreadyText: 'Playing. The green line is the loop.' },
+  { sel: '#orbit', on: 'step', count: 3, title: 'Tap 3 squares',
+    text: 'Each row is a sound.' },
   { sel: '#orbit', on: 'step', count: 1, title: 'Change a note',
-    text: 'Rows like Bass play notes. Tap a lit square on one, then play a key on the piano in the studio (or on your keyboard: A S D F…) to change its note.' },
-  { sel: '#inspector .card-top', on: 'shape', title: 'Change the sound',
+    text: 'Tap a Bass square, then a piano key.' },
+  { sel: '#inspector .card-top', on: 'shape', title: 'Drag a slider',
     enter: () => document.querySelector('#inspector')?._show?.('sound'),
-    text: 'This is the equation studio. Drag a slider and listen. The math is the sound itself: its numbers move with the sliders, and you can drag them too.' },
-  { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
+    text: 'The math moves with it.' },
+  { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Write your own',
     enter: () => { if (document.querySelector('#studio')?.dataset.mode !== 'write') document.querySelector('#write-math')?.click(); },
-    text: 'Optional: type any formula (or tap a Try example), press Hear it to hear it alone, then Add to beat. It becomes a new row.',
-    altText: 'Optional: tap + Add sound under the beat, type any formula (or tap an example), hear it, then press Add to beat.' },
-  { sel: '#listen-btn', title: "That's your beat!",
-    text: 'Tap Done · Listen to press it onto a record and watch it play. The menu at the top has more songs, and My beat is a blank one to make your own.' },
+    text: 'Type math, hear it, add it.',
+    altText: 'Tap + Add sound.' },
+  { sel: '#listen-btn', title: 'Press Done · Listen',
+    text: 'Your beat becomes a record.' },
 ];
 const STORAGE = 'eq-tour';
 
@@ -42,7 +42,7 @@ export function startTour() {
       <p class="tour__todo" role="status"></p>
       <div class="tour__dots" aria-hidden="true"></div>
       <div class="tour__buttons">
-        <button class="tour__skip" type="button">End guide</button>
+        <button class="tour__skip" type="button">Close</button>
         <span></span>
         <button class="tour__back" type="button">Back</button>
         <button class="tour__next" type="button">Next</button>
@@ -86,9 +86,9 @@ export function startTour() {
   };
   const paintTodo = () => {
     const s = STEPS[i];
-    if (done) { todo.textContent = '✓ Nice!'; todo.className = 'tour__todo ok'; return; }
+    if (done) { todo.textContent = '✓'; todo.className = 'tour__todo ok'; return; }
     todo.className = 'tour__todo';
-    todo.textContent = !s.on ? '' : s.count > 1 ? `Your turn: ${got} of ${s.count}` : 'Your turn';
+    todo.textContent = s.on && s.count > 1 ? `${got} / ${s.count}` : '';
   };
   const show = (n) => {
     clearTimeout(timer);
@@ -98,11 +98,11 @@ export function startTour() {
     s.enter?.();
     const usingAlt = !visible(document.querySelector(s.sel)) && s.alt;
     done = !s.on || !!s.already?.();
-    $('.tour__count').textContent = `Make your first beat · ${i + 1} of ${STEPS.length}`;
+    $('.tour__count').textContent = `${i + 1} / ${STEPS.length}`;
     $('.tour__title').textContent = s.title;
     $('.tour__text').textContent = (s.already?.() && s.alreadyText) || (usingAlt && s.altText) || s.text;
     $('.tour__back').hidden = i === 0;
-    next.textContent = i === STEPS.length - 1 ? 'Done' : done ? 'Next' : s.optional ? 'Skip' : 'Skip step';
+    next.textContent = i === STEPS.length - 1 ? 'Done' : done ? 'Next' : 'Skip';
     next.classList.toggle('quiet', !done && i < STEPS.length - 1);
     [...$('.tour__dots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('past', k < i); });
     paintTodo();
