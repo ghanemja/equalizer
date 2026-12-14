@@ -95,7 +95,7 @@ export const INSTRUMENTS = [
     // Two decays, like a real piano: a quick drop after the strike, then a quiet tail. High notes
     // (f above middle C) die sooner. A short felt thump and a breath of noise for the hammer.
     id: 'piano', name: 'Piano · hammered strings', kind: 'keys',
-    equation: '(sin(TAU*f*tau) + bright*(0.5*sin(TAU*2.001*f*tau)*exp(-tau*5) + 0.32*sin(TAU*3.004*f*tau)*exp(-tau*9) + 0.2*sin(TAU*4.008*f*tau)*exp(-tau*14) + 0.12*sin(TAU*5.014*f*tau)*exp(-tau*20) + 0.07*sin(TAU*6.02*f*tau)*exp(-tau*28) + 0.04*sin(TAU*7.03*f*tau)*exp(-tau*36) + 0.025*sin(TAU*8.04*f*tau)*exp(-tau*45))) / (1 + bright) * (0.6*exp(-tau*decay*4*(f/262)^0.5) + 0.4*exp(-tau*decay*(f/262)^0.5)) * (1 - exp(-tau*500)) + hammer*(0.6*noise()*exp(-tau*150) + sin(TAU*80*tau)*exp(-tau*45))',
+    equation: '(sin(TAU*f*tau) + bright*(0.5*sin(TAU*2.001*f*tau)*exp(-tau*5) + 0.32*sin(TAU*3.004*f*tau)*exp(-tau*9) + 0.2*sin(TAU*4.008*f*tau)*exp(-tau*14) + 0.12*sin(TAU*5.014*f*tau)*exp(-tau*20) + 0.07*sin(TAU*6.02*f*tau)*exp(-tau*28) + 0.04*sin(TAU*7.03*f*tau)*exp(-tau*36) + 0.025*sin(TAU*8.04*f*tau)*exp(-tau*45))) * 1.25 / (1 + bright) * (0.72*exp(-tau*decay*7*(f/262)^0.5) + 0.28*exp(-tau*decay*0.8*(f/262)^0.5)) * (1 - exp(-tau*500)) + hammer*(0.6*noise()*exp(-tau*150) + sin(TAU*80*tau)*exp(-tau*45))',
     params: { bright: P(0.8, 0, 2), decay: P(1.2, 0.3, 6), hammer: P(0.08, 0, 0.6) },
     pattern: 'C4+E4+G4 . . . . . . . A3+C4+E4 . . . . . . . F3+A3+C4 . . . . . . . G3+B3+D4 . . . . . . .', gain: 0.6,
   },
