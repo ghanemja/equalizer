@@ -1,5 +1,10 @@
 # Changelog
 
+## Midnight colour, no scrolling
+
+- The near-black theme is now a deep midnight indigo, with a soft violet glow at the bottom of the page.
+- The mixer and the live feed are gone from the page, so the editor fits without scrolling. Each grid row keeps its mute button.
+
 ## Unreleased
 
 - Opens on Fibonacci Funk (first in the menu), and comes back to whatever song you had open. My beat in the menu is a blank kit to make your own.
