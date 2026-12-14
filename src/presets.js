@@ -247,7 +247,7 @@ export const SONGS = {
       track('crackle', { name: 'Vinyl', gain: 0.5 }),
     ],
   },
-  // 3.14... Piano house: the stabs land off the beat, the kick never does.
+  // 3.14... Piano house: ringing chords and a tune over a four-on-the-floor kick.
   piday: {
     title: 'Pi Day', bpm: 122, bars: 4,
     tracks: [
@@ -256,8 +256,12 @@ export const SONGS = {
       track('hat', { pattern: '..x...x...x...x.', params: { decay: 30 }, gain: 0.3 }),
       track('shaker', { gain: 0.15 }),
       track('sawbass', { name: 'Bass', pattern: bassline(['Am', 'F', 'C', 'G'], '. . x .'), lp: 600, gain: 0.55 }),
-      track('piano', { name: 'Stabs', pattern: comp(['A3+C4+E4+A4', 'A3+C4+F4+A4', 'G3+C4+E4+G4', 'G3+B3+D4+G4'], 'c . . c . . c . . . c . c . . .'),
-        params: { bright: 1.3, decay: 2.2, hammer: 0.12 }, gain: 0.5 }),
+      track('piano', { name: 'Chords', pattern: comp(['A3+C4+E4+A4', 'A3+C4+F4+A4', 'G3+C4+E4+G4', 'G3+B3+D4+G4'], 'c . . . . . c . . . . . . . . .'),
+        params: { bright: 0.8, decay: 1.3, hammer: 0.05 }, lp: 4000, pan: -0.12, gain: 0.4 }),
+      track('piano', { name: 'Melody', pattern: [
+        'E5 . . . . . C5 . D5 . E5 . . . . .', 'C5 . . . . . A4 . C5 . F5 . E5 . . .',
+        'E5 . . . . . G4 . C5 . D5 . E5 . . .', 'D5 . . . B4 . . . G4 . A4 . B4 . . .'].join(' '),
+        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, echo: 0.18, gain: 0.42 }),
       track('choir', { name: 'Pad', pattern: chords(['Am', 'F', 'C', 'G']), lp: 1600, gain: 0.18 }),
     ],
   },

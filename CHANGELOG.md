@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Six new songs, all piano-led: Golden Ratio (lo-fi, the new default), Pi Day (piano house), Euler's Rain (soft piano), Prime Time (dark piano trap, rim shots on prime steps), Fibonacci Funk (a tom on Fibonacci steps) and Pythagoras (pop, I-V-vi-IV). The first seven songs live on as `CLASSIC_SONGS` for `examples/render.mjs`.
+- Six new songs, all piano-led: Golden Ratio (lo-fi, the new default), Pi Day (piano house, chords and a melody instead of stabs), Euler's Rain (soft piano), Prime Time (dark piano trap, rim shots on prime steps), Fibonacci Funk (a tom on Fibonacci steps) and Pythagoras (pop, I-V-vi-IV). The first seven songs live on as `CLASSIC_SONGS` for `examples/render.mjs`.
 - Smoother record: songs render in a background worker, switching records swaps the disc and plays the new song from the top, and the record stops redrawing the hidden editor underneath it.
 - Melodies are on the piano: Smooth Function's electric piano, Floor Function's pluck, Fourier Drive's square lead and Trig Homework's lo-fi keys are now the hammered-string piano. Square One keeps its chiptune.
 - The FM bell is gone. The melodies that used it (Hyperbolic 808, Sine of the Times, Trig Homework) are now on the piano, an octave lower, and older songs or links with a bell play it on the piano too.

@@ -145,7 +145,7 @@ Each one is named after the math behind its signature sound.
 | Song | Style | The math |
 | --- | --- | --- |
 | Golden Ratio (default) | Lo-fi, 86 bpm | Piano chords that step down, Fmaj7, Em7, Dm7, Cmaj9, with a melody on top |
-| Pi Day | Piano house, 122 bpm | Off-beat piano stabs over a four-on-the-floor kick |
+| Pi Day | Piano house, 122 bpm | Ringing piano chords and a melody over a four-on-the-floor kick |
 | Euler's Rain | Soft piano, 72 bpm | Broken chords in the left hand, a falling tune in the right |
 | Prime Time | Piano trap, 140 bpm | A rim shot on the prime-numbered steps: 2, 3, 5, 7, 11, 13 |
 | Fibonacci Funk | Funk, 112 bpm | A tom on the Fibonacci steps: 1, 2, 3, 5, 8, 13 |
