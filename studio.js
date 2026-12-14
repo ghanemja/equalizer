@@ -1315,6 +1315,8 @@ function drawScope(now) {
 
 function frame(now) {
   requestAnimationFrame(frame);
+  // While the record is up, the editor underneath is hidden: only keep the levels the record reads.
+  if (document.documentElement.classList.contains('listening')) { paintMeters(player.playing ? player.position : null); return; }
   drawScope(now);
   if (!player.playing) { paintMeters(null); updateMonitor(null); return; }
   const pos = player.position;
@@ -1747,6 +1749,7 @@ function load(s) {
   $('#inspector').textContent = '';
   buildInspector();
   showSelected();
+  triggerCache = null;   // the record and the playhead must read this song's hits, not the last one's
   did('load');
 }
 
@@ -2090,10 +2093,24 @@ const listen = (() => {
     say.textContent = ring ? `${ring.t.name}: ${ring.t.mute ? 'off' : 'on'}` : on ? '❚❚ pause' : '▶ play';
     root.classList.toggle('playing', on);
   }
-  const step = (d) => {
+  // Change records: the old one slides off, the new one drops on and plays from the top.
+  let swapping = false;
+  const step = async (d) => {
+    if (swapping) return;
+    swapping = true;
+    const was = player.playing;
+    if (was) stop();
+    const still = reduce.matches;
+    if (!still) await disc.animate([{}, { transform: `translateX(${-d * 30}%) rotate(${-d * 40}deg) scale(.82)`, opacity: 0 }],
+      { duration: 220, easing: 'ease-in' }).finished.catch(() => {});
     const at = ids.indexOf(songPick.value);
     songPick.value = ids[((at < 0 ? 0 : at + d) % ids.length + ids.length) % ids.length];
     songPick.dispatchEvent(new Event('change'));
+    lastPos = null; flying.length = 0; angle = 0;
+    if (!still) disc.animate([{ transform: `translateX(${d * 30}%) rotate(${d * 40}deg) scale(.82)`, opacity: 0 }, {}],
+      { duration: 320, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+    swapping = false;
+    if (was) await play();
   };
   const toggleplay = () => { unlockAudio(); (player.playing ? stop : play)(); };
   playBtn.addEventListener('click', toggleplay);
@@ -2126,11 +2143,10 @@ const listen = (() => {
     }
     spin.style.transform = `rotate(${angle.toFixed(2)}deg)`;
     root.style.setProperty('--pulse', pulse.toFixed(3));
-    rings.forEach((ring) => ring.g.style.setProperty('--lvl', (channels[ring.index]?.level ?? 0).toFixed(2)));
     drawSparks(dt);
   }
   function strike(ring, m) {
-    m.el.animate([{ opacity: 1, strokeWidth: ring.g.firstChild.getAttribute('stroke-width') * 1.7, filter: 'brightness(1.8)' }, {}], { duration: 420, easing: 'ease-out' });
+    m.el.animate([{ opacity: 1, strokeWidth: ring.g.firstChild.getAttribute('stroke-width') * 1.7 }, {}], { duration: 420, easing: 'ease-out' });
     if (reduce.matches) return;
     const color = getComputedStyle(ring.g).getPropertyValue('--c').trim();
     const box = disc.getBoundingClientRect(), sbox = sparks.getBoundingClientRect();
@@ -2158,8 +2174,12 @@ const listen = (() => {
       p.vy += 220 * dt;            // a little gravity
       p.x += p.vx * dt; p.y += p.vy * dt;
       g.globalAlpha = Math.max(0, p.life);
-      g.fillStyle = p.color; g.shadowColor = p.color; g.shadowBlur = 12 * dpr;
-      g.beginPath(); g.arc(p.x * dpr, p.y * dpr, p.size * dpr * p.life, 0, Math.PI * 2); g.fill();
+      const r = p.size * dpr * p.life;
+      g.fillStyle = p.color;
+      g.globalAlpha = Math.max(0, p.life) * 0.25;
+      g.beginPath(); g.arc(p.x * dpr, p.y * dpr, r * 3, 0, Math.PI * 2); g.fill();   // the glow, without blur
+      g.globalAlpha = Math.max(0, p.life);
+      g.beginPath(); g.arc(p.x * dpr, p.y * dpr, r, 0, Math.PI * 2); g.fill();
     }
     g.globalAlpha = 1;
   }

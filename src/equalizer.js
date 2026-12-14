@@ -436,12 +436,50 @@ export class Player {
       this.analyser.connect(c.destination);
     }
     await this.ctx.resume();
-    this.update(song, true);
+    await this.update(song, true);
   }
 
-  update(song, restart = false) {
+  /** Render in a worker when the page allows one, else here. Resolves to renderSong's result. */
+  render(song) {
+    const sampleRate = this.ctx.sampleRate;
+    const here = () => renderSong(song, { sampleRate, stems: true, normalize: false });
+    if (this.noWorker || typeof Worker === 'undefined') return Promise.resolve(here());
+    if (!this.worker) {
+      try {
+        this.worker = new Worker(new URL('./render-worker.js', import.meta.url), { type: 'module' });
+      } catch { this.noWorker = true; return Promise.resolve(here()); }
+      this.jobs = new Map();
+      this.jobId = 0;
+      const giveUp = () => {             // blocked or broken: render every waiting job here instead
+        this.noWorker = true;
+        this.worker.terminate();
+        for (const j of this.jobs.values()) { clearTimeout(j.timer); j.resolve(j.here()); }
+        this.jobs.clear();
+      };
+      this.worker.onerror = giveUp;
+      this.worker.onmessage = (e) => {
+        const j = this.jobs.get(e.data.id);
+        if (!j) return;
+        this.jobs.delete(e.data.id);
+        clearTimeout(j.timer);
+        j.resolve(e.data.error ? j.here() : e.data.r);
+      };
+      this.giveUp = giveUp;
+    }
+    return new Promise((resolve) => {
+      const id = ++this.jobId;
+      const timer = setTimeout(() => this.giveUp(), 10000);
+      this.jobs.set(id, { resolve, here, timer });
+      this.worker.postMessage({ id, song: JSON.parse(JSON.stringify(song)), sampleRate });
+    });
+  }
+
+  async update(song, restart = false) {
     if (!this.ctx || (!this.source && !restart)) return;
-    const { left, right, duration, stems } = renderSong(song, { sampleRate: this.ctx.sampleRate, stems: true, normalize: false });
+    const seq = this.seq = (this.seq ?? 0) + 1;
+    const { left, right, duration, stems } = await this.render(song);
+    // a newer edit, or a stop, came in while this one was rendering
+    if (seq !== this.seq || (!this.source && !restart)) return;
     const buffer = this.ctx.createBuffer(2, left.length, this.ctx.sampleRate);
     buffer.copyToChannel(left, 0);
     buffer.copyToChannel(right, 1);
@@ -470,6 +508,7 @@ export class Player {
   }
 
   stop() {
+    this.seq = (this.seq ?? 0) + 1;   // a render still in flight must not start playing
     for (const name of ['filter', 'echo', 'stutter', 'build']) this.fx(name, false);
     if (!this.source) return;
     this.source.stop();

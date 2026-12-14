@@ -897,7 +897,7 @@ body {
 .listen__title { margin: 0; font-size: clamp(24px, 4.2vh, 42px); line-height: 1.1; letter-spacing: -.02em; }
 .listen__meta { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; }
 .listen__stage { position: relative; width: 100%; min-height: 0; container-type: size; display: grid; place-items: center; }
-.listen .cd { width: min(100cqw, 100cqh, 580px); transform: scale(calc(1 + var(--pulse) * .03)); }
+.listen .cd { width: min(100cqw, 100cqh, 580px); transform: scale(calc(1 + var(--pulse) * .03)); will-change: transform; }
 .listen .cd__spin { animation: none; will-change: transform; }
 .cd__sparks { position: absolute; inset: -10% 0 0; width: 100%; height: 110%; pointer-events: none; }
 .cd__laser {
@@ -907,8 +907,7 @@ body {
 }
 .listen.playing .cd__laser { opacity: .95; }
 .cd__mark { opacity: .72; }
-.listen .cd__ring { filter: brightness(calc(.75 + var(--lvl, 0) * 1)); }
-.listen .cd__ring.off { filter: none; }
+
 .listen__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
 .listen__controls .ghost.round { width: 44px; height: 44px; font-size: 20px; }
 .listen__play {
@@ -964,3 +963,6 @@ body {
 }
 .ring-tip[hidden] { display: none; }
 .ui-simple .barnav .follow { display: none; }
+
+/* Keep the record cheap to draw: the editor underneath is hidden while it is up. */
+.listening .topbar, .listening main.stage, .listening > body > footer { visibility: hidden; }
