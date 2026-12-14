@@ -42,6 +42,7 @@
     <label class="vol" title="Master volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Master volume"></label>
     <button class="ghost" id="export">Export WAV</button>
     <button class="cta" id="share">Share</button>
+    <button class="ghost" id="ui-toggle" type="button" title="Show every control, or go back to the simple view">All controls</button>
     <button class="ghost round" id="help-btn" aria-label="Make your first beat: a hands-on guide" title="Make your first beat">?</button>
   </header>
 
@@ -59,6 +60,7 @@
       </div></div>
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
+      <button class="ghost write-math" id="write-math" type="button">✎ Write your own sound</button>
       <form class="mathbar" id="mathbar" autocomplete="off">
         <div class="mb-head">
           <label class="mb-title" for="my-eq">Your own sound <span>Type any equation and hear it</span></label>

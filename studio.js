@@ -421,6 +421,7 @@ const drawCells = paintRing;
 
 function clickCell(row, k) {
   did('step');
+  reveal('card');
   const t = row.track;
   const cur = tokensOf(t);
   if (follow && player.playing) { follow = false; paintBarnav(); } // hold this bar still while editing it
@@ -443,6 +444,7 @@ function clickCell(row, k) {
 }
 
 function select(i) {
+  reveal('card');
   if (i === selected && $('#inspector').childElementCount) return;
   selected = i;
   if (picked && picked.track !== song.tracks[i]) picked = null;
@@ -1326,6 +1328,7 @@ const LAB_EXAMPLES = [
 ];
 /** "Write your own" in the add sheet: jump to the equation bar under the circle. */
 function newSound() {
+  reveal('math');
   const bar = $('#mathbar');
   bar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   mine.input.focus({ preventScroll: true });
@@ -1888,6 +1891,47 @@ const feedDeps = {
 if (inArtifact) import('./feed-artifact.js').then((m) => m.initArtifactFeed(feedDeps)).catch(() => { $('#feed').style.display = 'none'; });
 else initFeed(feedDeps);
 
+// --- Simple first: controls appear the first time they're needed ---------------------
+// A first visit shows the circle, play and the pads. Tapping a ring opens the sound card;
+// shaping a sound (or a few more taps) brings in the mixer; "Write your own sound" opens the
+// equation box. "All controls" shows everything at once. What you've seen stays on next visit.
+const UI_KEY = 'eq-ui';
+const PARTS = ['card', 'mixer', 'math'];
+const shown = new Set((() => { try { return JSON.parse(localStorage.getItem(UI_KEY)) ?? []; } catch { return []; } })());
+let stepTaps = 0;
+const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify([...shown])); } catch {} };
+function paintUI() {
+  const full = shown.has('all');
+  document.body.classList.toggle('ui-simple', !full);
+  for (const p of PARTS) document.body.classList.toggle(`show-${p}`, full || shown.has(p));
+  $('#ui-toggle').textContent = full ? 'Simple view' : 'All controls';
+  $('#ui-toggle').setAttribute('aria-pressed', String(full));
+  const hint = $('#hint');
+  hint.textContent = full ? "Tap a step to add a hit. Tap a sound's name to open it."
+    : !shown.has('card') ? "Tap a step on any ring to add a hit, or tap a sound's name to hear it."
+    : !shown.has('mixer') ? 'Now drag a glowing number in the equation to change how that sound sounds.'
+    : 'Hold a pad to play it live, or write a sound of your own.';
+}
+function reveal(part) {
+  if (shown.has('all') || shown.has(part)) return;
+  shown.add(part);
+  if (PARTS.every((p) => shown.has(p))) shown.add('all');
+  saveUI();
+  paintUI();
+  const el = $({ card: '#inspector', mixer: '#mixer', math: '#mathbar' }[part]);
+  el?.classList.add('appear');
+  setTimeout(() => el?.classList.remove('appear'), 800);
+}
+$('#ui-toggle').addEventListener('click', () => {
+  if (shown.has('all')) shown.clear(); else shown.add('all');
+  saveUI();
+  paintUI();
+});
+$('#write-math').addEventListener('click', () => { reveal('math'); newSound(); });
+document.addEventListener('eq:step', () => { if (++stepTaps >= 3) reveal('mixer'); });
+document.addEventListener('eq:shape', () => reveal('mixer'));
+paintUI();
+
 // --- The CD: the page opens on a disc ------------------------------------------------------
 // Its grooves are the beat's own rings (one per sound, a mark for every hit), so when you tap it
 // the disc spins up and flies into the circle, where those same rings carry on as the player.
@@ -1900,10 +1944,14 @@ const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: 
   const mk = (tag, attrs) => { const el = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
   const grooves = mk('svg', { class: 'cd__grooves', viewBox: '0 0 1000 1000', 'aria-hidden': 'true' });
   const title = h('i');
-  const disc = h('button', { class: 'cd', type: 'button' },
-    h('span', { class: 'cd__spin' }, h('span', { class: 'cd__shine' }), grooves),
-    // the label stays still so it can be read; the disc spins under it
-    h('span', { class: 'cd__label' }, h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), title), h('span', { class: 'cd__hole' }), h('small', { text: 'tap to play' })));
+  const say = h('small', { text: '▶ play' });
+  // The centre label is the play button and stays still so it can be read; the disc spins under it.
+  // Each coloured groove is one sound: tap it to switch that sound on or off before you play.
+  const label = h('button', { class: 'cd__label', type: 'button' },
+    h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), title), h('span', { class: 'cd__hole' }), say);
+  const disc = h('div', { class: 'cd' },
+    h('span', { class: 'cd__spin' }, h('span', { class: 'cd__shine' }), grooves), label);
+  const chips = h('div', { class: 'cd-chips', role: 'group', 'aria-label': 'Sounds on this record: tap to switch one on or off' });
   const ids = Object.keys(SONGS);
   const count = h('span', { class: 'cd-pick__n' });
   const step = (d) => {
@@ -1919,27 +1967,51 @@ const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: 
   const intro = h('div', { class: 'cd-intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pick a record and play it' },
     h('div', { class: 'cd-intro__bg' }),
     h('p', { class: 'cd-intro__top', text: 'Every sound on this record is a math equation.' }),
-    disc, pick,
-    h('p', { class: 'cd-intro__note', text: 'Tap the disc to play · ‹ › for another record' }));
+    disc, chips, pick,
+    h('p', { class: 'cd-intro__note', text: 'Tap a coloured ring to switch that sound on or off · tap the middle to play' }));
+
+  const toggle = (t) => { t.mute = !t.mute; buildGrid(); changed(); paint(); };
+  const hot = (i) => {
+    grooves.querySelectorAll('.cd__ring').forEach((g, k) => g.classList.toggle('hot', k === i));
+    chips.querySelectorAll('.cd-chip').forEach((c, k) => c.classList.toggle('hot', k === i));
+    const t = rings[i];
+    say.textContent = t ? `${t.name}: ${t.mute ? 'off' : 'on'}` : '▶ play';
+  };
+  let rings = [];
 
   // The grooves: each sound's ring, from the rim inwards, with a mark for every hit in its pattern.
   function paint() {
     title.textContent = song.title;
-    disc.setAttribute('aria-label', `Play ${song.title}`);
+    label.setAttribute('aria-label', `Play ${song.title}`);
     const at = ids.indexOf(songPick.value);
     count.textContent = at < 0 ? song.title : `Record ${at + 1} of ${ids.length}`;
     grooves.textContent = '';
-    const tracks = song.tracks.filter((t) => !problem(t)).slice(0, 12);
+    chips.textContent = '';
+    const tracks = rings = song.tracks.filter((t) => !problem(t)).slice(0, 12);
     const outer = 470, inner = 215, pitch = Math.min(40, (outer - inner) / Math.max(1, tracks.length));
     tracks.forEach((t, i) => {
       const r = outer - pitch * (i + 0.5);
       const color = KIND_COLORS[kindOf(t)];
-      grooves.append(mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-opacity': '.13', 'stroke-width': (pitch * 0.62).toFixed(1) }));
+      const ring = mk('g', { class: `cd__ring${t.mute ? ' off' : ''}` });
+      grooves.append(ring);
+      ring.append(mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-opacity': '.13', 'stroke-width': (pitch * 0.62).toFixed(1) }));
       const toks = tokensOf(t).toks;
       const n = Math.max(1, toks.length), arc = (2 * Math.PI * r) / n;
       const dash = mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-width': (pitch * 0.62).toFixed(1),
         'stroke-linecap': 'round', transform: 'rotate(-90 500 500)', 'stroke-dasharray': toks.map((k) => (isHit(k) ? `${(arc * 0.55).toFixed(1)} ${(arc * 0.45).toFixed(1)}` : `0 ${arc.toFixed(1)}`)).join(' ') });
-      grooves.append(dash);
+      ring.append(dash);
+      // a wide invisible band over the groove takes the taps
+      const hit = mk('circle', { class: 'cd__hit', cx: 500, cy: 500, r, fill: 'none', stroke: 'transparent', 'stroke-width': pitch.toFixed(1) });
+      hit.addEventListener('click', (e) => { e.stopPropagation(); toggle(t); hot(i); });
+      hit.addEventListener('pointerenter', () => hot(i));
+      hit.addEventListener('pointerleave', () => hot(-1));
+      ring.append(hit);
+      const chip = h('button', { class: `cd-chip${t.mute ? ' off' : ''}`, type: 'button', role: 'switch', 'aria-checked': String(!t.mute),
+        style: `--c: ${color}`, text: t.name, title: t.mute ? `${t.name} is off: tap to switch it on` : `${t.name} is on: tap to switch it off`,
+        onclick: () => { toggle(t); chips.children[i]?.focus(); } });
+      chip.addEventListener('pointerenter', () => hot(i));
+      chip.addEventListener('pointerleave', () => hot(-1));
+      chips.append(chip);
     });
     intro.style.setProperty('--glow', KIND_COLORS[kindOf(tracks[0] ?? {})] ?? '#00e5ff');
   }
@@ -1980,9 +2052,9 @@ const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: 
   const onKey = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); return; }
-    if (e.key === 'Tab' || e.target.closest?.('.cd-pick')) return;
+    if (e.key === 'Tab' || e.target.closest?.('.cd-pick, .cd-chips')) return;
     if (e.key === 'Enter' || e.key === ' ' || e.key.length === 1) start(e);
   };
-  disc.addEventListener('click', start);
+  label.addEventListener('click', start);
   document.addEventListener('keydown', onKey, true);
 })();

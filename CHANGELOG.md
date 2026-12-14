@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Simple first: a first visit shows only the circle, play and the pads. The sound card appears when you tap a ring, the mixer once you shape a sound or add a few hits, and the equation box behind "Write your own sound". "All controls" shows everything; what you've unlocked stays on later visits.
+- The CD's coloured grooves are switches: tap one (or its chip below the disc) to switch that sound on or off before you play. The centre label is the play button.
+
 - The page opens on a CD: its grooves are the beat's own rings, ‹ › flips between records, and tapping it spins the disc up and flies it into the circle, where the same rings carry on as the player. This replaces the "Tap to drop the beat" splash.
 
 - "Make your first beat": the ? tour is now a hands-on guide that waits for you to press play, tap steps, drag a number and hold a pad, ticking each one off. The page stays usable while it runs.
