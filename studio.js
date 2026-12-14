@@ -142,7 +142,7 @@ function changed({ now = false } = {}) {
   triggerCache = null;
   clearTimeout(renderTimer);
   const go = () => {
-    try { localStorage.setItem('eq-song-v4', JSON.stringify(song)); } catch {}
+    try { localStorage.setItem('eq-song-v5', JSON.stringify(song)); } catch {}
     if (player.playing) player.update(playable());
   };
   if (now) go(); else renderTimer = setTimeout(go, 140);
@@ -1904,9 +1904,9 @@ window.addEventListener('hashchange', async () => {
     changed({ now: true });
   } catch { toast("That share link couldn't be read"); }
 });
-if (!initial) { try { initial = JSON.parse(localStorage.getItem('eq-song-v4')); } catch {} }
-load(initial ?? structuredClone(SONGS.smooth));
-if (!initial) songPick.value = 'smooth';
+if (!initial) { try { initial = JSON.parse(localStorage.getItem('eq-song-v5')); } catch {} }
+load(initial ?? structuredClone(SONGS.golden));
+if (!initial) songPick.value = 'golden';
 requestAnimationFrame(frame);
 
 // The sticky side panels sit just under the top bar, however many rows it wraps to.

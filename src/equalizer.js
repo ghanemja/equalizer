@@ -458,6 +458,7 @@ export class Player {
       };
       this.worker.onerror = giveUp;
       this.worker.onmessage = (e) => {
+        this.workerOk = true;
         const j = this.jobs.get(e.data.id);
         if (!j) return;
         this.jobs.delete(e.data.id);
@@ -468,7 +469,8 @@ export class Player {
     }
     return new Promise((resolve) => {
       const id = ++this.jobId;
-      const timer = setTimeout(() => this.giveUp(), 10000);
+      // a worker that never answers (blocked without an error) must not hold up the first play for long
+      const timer = setTimeout(() => this.giveUp(), this.workerOk ? 10000 : 3000);
       this.jobs.set(id, { resolve, here, timer });
       this.worker.postMessage({ id, song: JSON.parse(JSON.stringify(song)), sampleRate });
     });

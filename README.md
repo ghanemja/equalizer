@@ -144,15 +144,14 @@ Each one is named after the math behind its signature sound.
 
 | Song | Style | The math |
 | --- | --- | --- |
-| Smooth Function (default) | Chill rap, 140 bpm half-time | A smooth function has no sharp corners, and neither does this beat: Am9, Fmaj7, Dm9, E7 on an electric piano over an 808 sub |
-| Hyperbolic 808 | Trap, 140 bpm | The 808 kick is `tanh(drive * sin(...))`, a sine pushed through the hyperbolic tangent |
-| Floor Function | House, 124 bpm | Four on the floor. It's also the theme of the art-medium promo video |
-| Fourier Drive | Synthwave, 100 bpm | Sawtooth bass and pads; every saw is a Fourier series of sines |
-| Sine of the Times | Dubstep, 140 bpm | The wobble is a saw multiplied by a slow sine |
-| Trig Homework | Lo-fi, 84 bpm | A triangle wave with a slow sine wobble on its pitch |
-| Square One | Chiptune, 140 bpm | Square waves, `sqr(f*tau, duty)` |
+| Golden Ratio (default) | Lo-fi, 86 bpm | Piano chords that step down, Fmaj7, Em7, Dm7, Cmaj9, with a melody on top |
+| Pi Day | Piano house, 122 bpm | Off-beat piano stabs over a four-on-the-floor kick |
+| Euler's Rain | Soft piano, 72 bpm | Broken chords in the left hand, a falling tune in the right |
+| Prime Time | Piano trap, 140 bpm | A rim shot on the prime-numbered steps: 2, 3, 5, 7, 11, 13 |
+| Fibonacci Funk | Funk, 112 bpm | A tom on the Fibonacci steps: 1, 2, 3, 5, 8, 13 |
+| Pythagoras | Pop, 100 bpm | I, V, vi, IV in G |
 
-Pick one from the Song menu, or render it with `node examples/render.mjs <id>` (`smooth`, `trap`, `house`, `synthwave`, `dubstep`, `lofi`, `chip`).
+Pick one from the Song menu, or render it with `node examples/render.mjs <id>` (`golden`, `piday`, `euler`, `prime`, `fib`, `pythagoras`, or a classic: `smooth`, `trap`, `house`, `synthwave`, `dubstep`, `lofi`, `chip`).
 
 ## Develop
 

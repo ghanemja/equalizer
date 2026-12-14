@@ -224,7 +224,109 @@ export function bassline(list, rhythm, octave = -2) {
   }).join(' ');
 }
 
+/** One bar per chord: `c` in the rhythm is where the chord is struck, `.` lets it ring. */
+const comp = (voicings, rhythm) => voicings.map((v) => rhythm.split(/\s+/).map((k) => (k === 'c' ? v : k)).join(' ')).join(' ');
+/** One bar per root: `r` in the rhythm is where the root is played. */
+const line = (rootsList, rhythm) => rootsList.map((r) => rhythm.split(/\s+/).map((k) => (k === 'r' ? r : k)).join(' ')).join(' ');
+
 export const SONGS = {
+  // phi = (1 + sqrt(5)) / 2. A slow lo-fi piano over Fmaj7, Em7, Dm7, Cmaj9: each chord a step down.
+  golden: {
+    title: 'Golden Ratio', bpm: 86, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x.......x.x.....', params: { decay: 9, punch: 110 }, gain: 0.85 }),
+      track('snare', { pattern: '....x.......x...', params: { tone: 0.5, decay: 12 }, lp: 5000, gain: 0.85 }),
+      track('hat', { pattern: 'x.x.x.x.x.x.x.xx', params: { decay: 70 }, lp: 9000, gain: 0.2 }),
+      track('sub', { name: 'Bass', pattern: line(['F2', 'E2', 'D2', 'C2'], 'r . . . . . . . . . r . . . . .'), params: { decay: 1.6 }, gain: 0.7 }),
+      track('piano', { name: 'Chords', pattern: comp(['F3+C4+E4+A4', 'E3+B3+D4+G4', 'D3+A3+C4+F4', 'C3+G3+B3+D4+E4'], 'c . . . . . . . . . c . . . . .'),
+        params: { bright: 0.6, decay: 1.2, hammer: 0.05 }, lp: 3800, pan: -0.12, gain: 0.42 }),
+      track('piano', { name: 'Melody', pattern: [
+        'A4 . . C5 . . E5 . . . D5 . C5 . . .', 'B4 . . . G4 . . . . . A4 . B4 . . .',
+        'A4 . . F4 . . A4 . C5 . . . D5 . . .', 'E5 . . . D5 . C5 . . . . . G4 . . .'].join(' '),
+        params: { bright: 0.9, decay: 1.8, hammer: 0.08 }, pan: 0.15, echo: 0.18, gain: 0.4 }),
+      track('crackle', { name: 'Vinyl', gain: 0.5 }),
+    ],
+  },
+  // 3.14... Piano house: the stabs land off the beat, the kick never does.
+  piday: {
+    title: 'Pi Day', bpm: 122, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x...x...x...x...', gain: 0.9 }),
+      track('clap', { pattern: '....x.......x...', gain: 0.45 }),
+      track('hat', { pattern: '..x...x...x...x.', params: { decay: 30 }, gain: 0.3 }),
+      track('shaker', { gain: 0.15 }),
+      track('sawbass', { name: 'Bass', pattern: bassline(['Am', 'F', 'C', 'G'], '. . x .'), lp: 600, gain: 0.55 }),
+      track('piano', { name: 'Stabs', pattern: comp(['A3+C4+E4+A4', 'A3+C4+F4+A4', 'G3+C4+E4+G4', 'G3+B3+D4+G4'], 'c . . c . . c . . . c . c . . .'),
+        params: { bright: 1.3, decay: 2.2, hammer: 0.12 }, gain: 0.5 }),
+      track('choir', { name: 'Pad', pattern: chords(['Am', 'F', 'C', 'G']), lp: 1600, gain: 0.18 }),
+    ],
+  },
+  // e^(i*pi) + 1 = 0. A quiet piano: broken chords in the left hand, a falling tune in the right.
+  euler: {
+    title: "Euler's Rain", bpm: 72, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x.......x.......', params: { decay: 10, punch: 80 }, gain: 0.55 }),
+      track('rim', { pattern: '....x.......x...', gain: 0.18 }),
+      track('shaker', { pattern: '..x...x...x...x.', gain: 0.1 }),
+      track('piano', { name: 'Left hand', rate: 2, pattern: [
+        'C3 G3 E4 G3 C4 G3 E4 G3', 'B2 G3 D4 G3 B3 G3 D4 G3', 'A2 E3 C4 E3 A3 E3 C4 E3', 'F2 C3 A3 C3 F3 C3 A3 C3'].join(' '),
+        params: { bright: 0.5, decay: 1.4, hammer: 0.04 }, lp: 3200, pan: -0.15, gain: 0.45 }),
+      track('piano', { name: 'Right hand', rate: 1, pattern: 'E5 . D5 C5 D5 . . B4 C5 . B4 A4 A4 . G4 .',
+        params: { bright: 0.8, decay: 1.5, hammer: 0.06 }, pan: 0.12, echo: 0.25, gain: 0.42 }),
+      track('choir', { name: 'Air', pattern: chords(['C', 'G', 'Am', 'F']), lp: 1200, gain: 0.12 }),
+    ],
+  },
+  // 2, 3, 5, 7, 11, 13: the hats roll on prime steps. Dark piano trap in C minor.
+  prime: {
+    title: 'Prime Time', bpm: 140, bars: 4,
+    tracks: [
+      track('kick808', { pattern: 'x.........x.....x.......x..x....', gain: 0.95 }),
+      track('clap', { pattern: '........x.......', gain: 0.5 }),
+      track('hat', { pattern: 'x.x.x.x.x.x.x.x.x.x.x.x.x.xxxxxx', params: { decay: 80 }, gain: 0.28 }),
+      track('rim', { name: 'Primes', pattern: '..xx.x.x...x.x..', gain: 0.16 }),
+      track('sub808', { name: '808', pattern: line(['C2', 'Ab1', 'Eb2', 'Bb1'], 'r . . . . . . . . . r . . . . .'), gain: 0.34 }),
+      track('piano', { name: 'Chords', rate: 1, pattern: comp(['C4+Eb4+G4', 'C4+Eb4+Ab4', 'Bb3+Eb4+G4', 'Bb3+D4+F4'], 'c . . .'),
+        params: { bright: 0.7, decay: 1.6, hammer: 0.05 }, lp: 3500, gain: 0.38 }),
+      track('piano', { name: 'Melody', pattern: [
+        'G5 . . Eb5 . . C5 . . . . . D5 . Eb5 .', 'C5 . . . . . Ab4 . . . C5 . Eb5 . . .',
+        'G5 . . Eb5 . . Bb4 . . . . . C5 . Eb5 .', 'D5 . . . F5 . . . Eb5 . D5 . Bb4 . . .'].join(' '),
+        params: { bright: 1.1, decay: 2, hammer: 0.08 }, echo: 0.22, gain: 0.36 }),
+    ],
+  },
+  // 1, 1, 2, 3, 5, 8, 13: the cowbell-ish tom plays on Fibonacci steps. A two-chord funk vamp.
+  fib: {
+    title: 'Fibonacci Funk', bpm: 112, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x......x..x.....', params: { decay: 8 }, gain: 0.9 }),
+      track('snare', { pattern: '....x.......x...', params: { tone: 0.3, decay: 18 }, gain: 0.8 }),
+      track('hat', { pattern: 'xxxxxxxxxxxxxxxx', params: { decay: 90 }, gain: 0.18 }),
+      track('tom', { name: 'Fibonacci', pattern: '.xxx.x..x....x..', gain: 0.22 }),
+      track('fmbass', { name: 'Bass', pattern: Array(2).fill('D2 . D3 . . D2 . . C3 . D3 . A2 . C3 . G2 . G3 . . G2 . . F3 . G3 . D3 . F3 .').join(' '),
+        params: { index: 2, decay: 1.5 }, lp: 1200, gain: 0.55 }),
+      track('piano', { name: 'Comp', pattern: comp(['C4+F4+A4', 'B3+F4+G4', 'C4+F4+A4', 'B3+F4+G4'], '. . c . . c . . . . c . c . . .'),
+        params: { bright: 1.2, decay: 3, hammer: 0.1 }, pan: 0.15, gain: 0.45 }),
+    ],
+  },
+  // a^2 + b^2 = c^2, and I, V, vi, IV: the four chords half of pop is built on, in G.
+  pythagoras: {
+    title: 'Pythagoras', bpm: 100, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x.......x.x.....', gain: 0.9 }),
+      track('snare', { pattern: '....x.......x...', params: { tone: 0.4, decay: 14 }, gain: 0.8 }),
+      track('clap', { pattern: '....x.......x...', gain: 0.25 }),
+      track('hat', { pattern: '..x...x...x...x.', params: { decay: 45 }, gain: 0.25 }),
+      track('sub', { name: 'Bass', rate: 2, pattern: line(['G2', 'D2', 'E2', 'C2'], 'r . . r r . . .'), params: { decay: 1.2 }, gain: 0.55 }),
+      track('piano', { name: 'Chords', rate: 2, pattern: comp(['G3+B3+D4', 'F#3+A3+D4', 'G3+B3+E4', 'G3+C4+E4'], 'c . c . c c . c'),
+        params: { bright: 0.9, decay: 1.4, hammer: 0.07 }, pan: -0.1, gain: 0.38 }),
+      track('piano', { name: 'Melody', rate: 2, pattern: [
+        'B4 . D5 . B4 A4 G4 .', 'A4 . . F#4 A4 . D5 .', 'G4 . B4 . E5 . D5 B4', 'C5 . B4 . A4 . G4 .'].join(' '),
+        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, echo: 0.15, gain: 0.42 }),
+    ],
+  },
+};
+
+/** The first set of songs, kept for `node examples/render.mjs <id>` and the demo recordings. */
+export const CLASSIC_SONGS = {
   // A smooth (infinitely differentiable) function, and a smooth half-time rap beat: Am9, Fmaj7, Dm9, E7.
   smooth: {
     title: 'Smooth Function', bpm: 140, bars: 4,
