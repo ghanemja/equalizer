@@ -2,7 +2,7 @@
 
 ## Midnight colour, no scrolling
 
-- The near-black theme is now a deep midnight indigo, with a soft violet glow at the bottom of the page.
+- The background is an ambient sky gradient: deep blue at the top, soft sky blue below, with light glows. The editor panel is see-through so the sky shows behind the grid, and the record view and intro share it.
 - The mixer is gone from the page, so the editor fits without scrolling. Each grid row keeps its mute button.
 - The live feed is now a drawer: a Feed button in the top bar slides it in from the right, and picking a beat closes it.
 
