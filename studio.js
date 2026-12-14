@@ -25,6 +25,8 @@ const h = (tag, props = {}, ...kids) => {
 const player = new Player();
 /** Tell the first-beat guide what the visitor just did. */
 const did = (what) => document.dispatchEvent(new CustomEvent(`eq:${what}`));
+// computer keys that play the sound card's piano, from its lowest C up (see the keyboard handler)
+const PIANO_KEYS = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k', 'o', 'l', 'p', ';'];
 const KINDS = { drums: 'Drums', bass: 'Bass', keys: 'Keys & leads', pads: 'Pads', fx: 'FX' };
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 /** Step lengths a sound can use, as steps per beat, for the current grid. */
@@ -1082,11 +1084,14 @@ function buildInspector() {
     for (let m = lowC; m < lowC + 24 + 1; m++) {
       const black = [1, 3, 6, 8, 10].includes(m % 12);
       const name = nameOf(m);
+      const letter = PIANO_KEYS[m - lowC];
       const key = h('button', {
-        class: `key ${black ? 'black' : 'white'}${lit.has(m) ? ' lit' : ''}`, 'aria-label': name, title: name,
+        class: `key ${black ? 'black' : 'white'}${lit.has(m) ? ' lit' : ''}`, 'aria-label': name,
+        title: letter ? `${name} · key ${letter.toUpperCase()}` : name, 'data-off': m - lowC,
         style: black ? `left: calc(${white} * var(--kw) - var(--bw) / 2)` : '',
         'aria-pressed': String(lit.has(m)),
-      }, !black && m % 12 === 0 ? h('small', { text: name }) : null);
+      }, letter ? h('kbd', { text: letter === ';' ? ';' : letter.toUpperCase() }) : null,
+        !black && m % 12 === 0 ? h('small', { text: name }) : null);
       key.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         key.classList.add('down');
@@ -1113,10 +1118,10 @@ function buildInspector() {
     const head = h('div', { class: 'keys-head' },
       tok && isHit(tok)
         ? h('div', { class: 'note-now' }, h('span', { text: `Step ${picked.token + 1}` }), h('b', { text: tok }))
-        : h('p', { class: 'small', text: isMelodic(t) ? 'Play the keys to hear this sound. Tap a lit square in its row first, and a key sets that square\'s note.' : 'Play the keys to hear this sound at any pitch.' }),
+        : h('p', { class: 'small', text: isMelodic(t) ? 'Play it with your keyboard (A S D F…) or tap the keys. To change a note in the beat, tap a lit square in its row first: the next key you play sets it.' : 'Play it with your keyboard (A S D F…) or tap the keys to hear it at any pitch.' }),
       h('div', { class: 'btn-row' },
-        h('button', { class: 'chip-btn', text: '‹ Lower', 'aria-label': 'Show a lower octave', onclick: () => shift(-1) }),
-        h('button', { class: 'chip-btn', text: 'Higher ›', 'aria-label': 'Show a higher octave', onclick: () => shift(1) })));
+        h('button', { class: 'chip-btn', text: '‹ Lower', 'aria-label': 'Show a lower octave', title: 'Lower octave (Z)', onclick: () => shift(-1) }),
+        h('button', { class: 'chip-btn', text: 'Higher ›', 'aria-label': 'Show a higher octave', title: 'Higher octave (X)', onclick: () => shift(1) })));
     let stepTools = null;
     if (tok && isHit(tok)) {
       const edit = (fn) => {
@@ -1225,18 +1230,33 @@ function buildInspector() {
   mathToggle.addEventListener('click', () => { t._mathOpen = !t._mathOpen; paintMathOpen(); });
   paintMathOpen();
 
+  // Which section is open: the notes when you just tapped one of its notes, else the last one you opened.
+  const tappedNote = picked && picked.track === t && noteEditor;
+  const open = tappedNote ? 'notes' : (t._sec && (t._sec !== 'notes' || noteEditor) ? t._sec : 'sound');
+  const section = (id, n, title, sub, ...body) => {
+    const d = h('details', { class: `sec sec-${id}`, name: 'card-sec', 'data-sec': id },
+      h('summary', {}, h('span', { class: 'sec-n', text: String(n) }), h('b', { text: title }), h('span', { class: 'sec-sub', text: sub })),
+      h('div', { class: 'sec-body' }, ...body));
+    d.open = id === open;
+    d.addEventListener('toggle', () => {
+      if (!d.open) return;
+      t._sec = id;
+      for (const o of box.querySelectorAll('details.sec')) if (o !== d) o.open = false; // one at a time, everywhere
+    });
+    return d;
+  };
+  let n = 0;
   box.append(...[
     h('div', { class: 'card-head' },
       h('span', { class: 'dot' }),
       h('div', { class: 'who' }, nameInput, h('label', { class: 'from' }, soundPick)),
       h('div', { class: 'acts' }, hear, soloBtn,
         h('button', { class: 'chip-btn danger', text: 'Remove', title: `Remove ${t.name}`, onclick: () => removeTrack(selected) }))),
-    h('div', { class: 'card-top' },
-      h('div', { class: 'shape-box' }, h('h3', { text: 'Shape the sound' }), shape),
-      mathPanel),
-    noteEditor ? h('div', { class: 'notes' }, h('h3', { text: 'Notes' }), noteEditor) : null,
-    h('div', { class: 'rhythm' },
-      h('h3', { text: 'Rhythm' }),
+    section('sound', ++n, 'Sound', 'how it sounds: drag the sliders',
+      h('div', { class: 'card-top' }, h('div', { class: 'shape-box' }, shape), mathPanel),
+      fxBox),
+    noteEditor ? section('notes', ++n, 'Notes', 'which notes it plays: use the piano', h('div', { class: 'notes' }, noteEditor)) : null,
+    section('rhythm', ++n, 'Rhythm', 'when it plays: tap squares, or let math write it',
       h('div', { class: 'field' }, h('span', { text: 'Let math write it' }), rhythmPresets),
       h('div', { class: 'two' },
         h('label', { class: 'field' }, h('span', { text: 'Rule' }), rhythmPick),
@@ -1244,7 +1264,7 @@ function buildInspector() {
       rhythmInputs, rhythmErr,
       h('details', { class: 'adv' }, h('summary', { text: 'Edit the pattern as text' }), patternInput,
         h('p', { class: 'small', text: isMelodic(t) ? 'Notes like C3, chords like C3+E3+G3, . to wait, - to stop.' : 'x plays, . waits.' }))),
-    fxBox].filter(Boolean));
+  ].filter(Boolean));
 }
 
 function shuffle(t) {
@@ -1661,6 +1681,47 @@ document.addEventListener('click', (e) => { if (!e.target.closest('#groove')) $(
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#groove').open) { $('#groove').open = false; $('#groove summary').focus(); } });
 $('#beats').addEventListener('change', (e) => setMeter(+e.target.value, meter().G));
 $('#steps').addEventListener('change', (e) => setMeter(meter().B, +e.target.value));
+// The computer keyboard is a piano, like in a music app: the home row plays the white keys
+// (A = C), the row above the black ones. Z and X move it down or up an octave. Shift adds to a chord.
+const heldKeys = new Map();
+function pianoTarget(e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return null;
+  if (e.target.closest?.('input, textarea, select, [contenteditable], [role=slider]')) return null;
+  if (document.documentElement.classList.contains('listening') || document.querySelector('dialog[open]')) return null;
+  if ($('#studio').dataset.mode !== 'sound' || !$('#studio').offsetParent) return null;
+  return $('#inspector .keys');
+}
+document.addEventListener('keydown', (e) => {
+  const keys = pianoTarget(e);
+  if (!keys) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' || k === 'x') {
+    e.preventDefault();
+    if (!e.repeat) keys.closest('.note-editor')?.querySelector(`[aria-label="Show a ${k === 'z' ? 'lower' : 'higher'} octave"]`)?.click();
+    return;
+  }
+  const off = PIANO_KEYS.indexOf(k);
+  if (off < 0) return;
+  e.preventDefault();
+  if (e.repeat || heldKeys.has(k)) return;
+  const sec = keys.closest('details.sec');
+  if (sec && !sec.open) sec.open = true; // playing opens the Notes section so you see what you play
+  const key = keys.querySelector(`.key[data-off="${off}"]`);
+  if (!key) return;
+  heldKeys.set(k, off);
+  key.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, shiftKey: e.shiftKey }));
+  window.track?.('studio: keyboard piano');
+});
+document.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (!heldKeys.has(k)) return;
+  const off = heldKeys.get(k);
+  heldKeys.delete(k);
+  // the card may have been rebuilt since keydown (a note was set), so find the key again
+  $(`#inspector .keys .key[data-off="${off}"]`)?.classList.remove('down');
+});
+addEventListener('blur', () => { heldKeys.clear(); for (const el of document.querySelectorAll('#inspector .key.down')) el.classList.remove('down'); });
+
 document.addEventListener('keydown', (e) => {
   if (e.code !== 'Space' || e.target.closest('input, textarea, select, button, [role=slider]')) return;
   e.preventDefault();
