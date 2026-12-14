@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The FM bell is gone. The melodies that used it (Hyperbolic 808, Sine of the Times, Trig Homework) are now on the piano, an octave lower, and older songs or links with a bell play it on the piano too.
+- Pointing at a ring lights it up, dims the others and says what a tap does ("Snare · tap to add a hit"). The guide's card no longer covers the circle, and the simple view hides the "Follow the beat" switch.
+
 - Listen mode: the circle is the editor and the CD is the finished record. The page opens on the record, which turns once per loop under a laser. Every coloured mark is a real hit at its real time, and it lights and throws sparks as the laser crosses it. The disc breathes with the kick and the rings glow with their sound's level. "Remix this song" flies the disc into the circle to edit; "◉ Done · Listen" presses your edit back onto the record. ‹ › and ← → flip records, the pads work here too, and Esc goes to the editor.
 
 - Simple first: a first visit shows only the circle, play and the pads. The sound card appears when you tap a ring, the mixer once you shape a sound or add a few hits, and the equation box behind "Write your own sound". "All controls" shows everything; what you've unlocked stays on later visits.

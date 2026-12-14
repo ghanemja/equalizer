@@ -53,7 +53,13 @@ const str = (v, max, d = '') => (typeof v === 'string' ? v.slice(0, max) : d);
 /** Copy a song from an untrusted source (share link, storage) keeping only known, bounded fields. */
 function sanitize(raw) {
   const s = { title: str(raw?.title, 60, 'Untitled'), bpm: num(raw?.bpm, 40, 220, 120), bars: [1, 2, 4, 8].includes(+raw?.bars) ? +raw.bars : 4, beatsPerBar: num(Math.round(+raw?.beatsPerBar), 1, 8, 4), stepsPerBeat: STEPS_PER_BEAT.includes(+raw?.stepsPerBeat) ? +raw.stepsPerBeat : 4, tracks: [] };
-  for (const t of Array.isArray(raw?.tracks) ? raw.tracks.slice(0, 16) : []) {
+  for (let t of Array.isArray(raw?.tracks) ? raw.tracks.slice(0, 16) : []) {
+    // The FM bell is gone: older songs that used it get the piano instead.
+    if (t?.instrument === 'bell') {
+      const { equation, params: p0 } = makeTrack('piano');
+      t = { ...t, instrument: 'piano', equation, params: p0, ranges: {}, echo: Math.min(+t.echo || 0, 0.2),
+        name: /^(bells?|keys)$/i.test(t.name ?? '') ? 'Piano' : t.name };
+    }
     const params = {};
     for (const [k, v] of Object.entries(t?.params ?? {})) {
       if (isParamName(k) && Object.keys(params).length < 12) params[k] = num(typeof v === 'object' ? v?.value : v, -1e5, 1e5, 0);
@@ -344,6 +350,13 @@ function buildGrid() {
     const label = h('div', { class: `ring-label${t.mute ? ' muted' : ''}`, 'data-kind': kind, style: `top:${((O.c - radius) / 10).toFixed(2)}%` }, mute, name);
     labels.append(label);
     const row = { el, label, steps, track: t, index: i, radius, pitch, paintMute };
+    // Point at a ring: it lights up with its name, the others dim, and a tip says what a tap does.
+    el.addEventListener('pointerover', (e) => {
+      if (!e.target.classList.contains('hit') || e.pointerType === 'touch') return;
+      hoverRing(row, e.target.getAttribute('aria-pressed') === 'true');
+    });
+    el.addEventListener('pointermove', (e) => moveTip(e));
+    el.addEventListener('pointerleave', () => hoverRing(null));
     paintRing(row);
     return row;
   });
@@ -418,6 +431,28 @@ function paintRing(row) {
   }
 }
 const drawCells = paintRing;
+
+let hovered = null;
+function hoverRing(row, on) {
+  const orbit = $('#orbit');
+  let tip = $('#ring-tip');
+  if (!tip) { tip = h('div', { id: 'ring-tip', class: 'ring-tip', 'aria-hidden': 'true' }); orbit.append(tip); }
+  if (hovered && hovered !== row) { hovered.el.classList.remove('hover'); hovered.label.classList.remove('hover'); }
+  hovered = row;
+  orbit.classList.toggle('hovering', !!row);
+  tip.hidden = !row;
+  if (!row) return;
+  row.el.classList.add('hover'); row.label.classList.add('hover');
+  tip.style.setProperty('--c', getComputedStyle(row.label).getPropertyValue('--c'));
+  tip.textContent = `${row.track.name} · ${on ? 'tap to remove this hit' : 'tap to add a hit'}`;
+}
+function moveTip(e) {
+  const tip = $('#ring-tip');
+  if (!tip || tip.hidden) return;
+  const r = $('#orbit').getBoundingClientRect();
+  tip.style.left = `${e.clientX - r.left}px`;
+  tip.style.top = `${e.clientY - r.top}px`;
+}
 
 function clickCell(row, k) {
   did('step');
@@ -1318,7 +1353,7 @@ function frame(now) {
 const LAB_EXAMPLES = [
   ['Plucked sine', 'sin(TAU*f*tau) * exp(-tau*4)'],
   ['Kick drop', 'sin(TAU*(50*tau + 4*(1 - exp(-30*tau)))) * exp(-6*tau)'],
-  ['FM bell', 'sin(TAU*f*tau + 3*exp(-2*tau)*sin(TAU*3.5*f*tau)) * exp(-3*tau)'],
+  ['Soft piano', '(sin(TAU*f*tau) + 0.4*sin(TAU*2.003*f*tau)*exp(-tau*3)) * exp(-tau*1.5) * (1 - exp(-tau*300))'],
   ['Major chord', '(sin(TAU*f*tau) + sin(TAU*1.26*f*tau) + sin(TAU*1.5*f*tau)) / 3 * exp(-tau*1.5)'],
   ['Wobble bass', 'saw(f*tau) * (0.5 + 0.5*sin(TAU*4*tau))'],
   ['Siren', 'sin(TAU*f*tau + 150*sin(TAU*1.5*tau))'],

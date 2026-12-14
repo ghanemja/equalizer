@@ -104,12 +104,6 @@ export const INSTRUMENTS = [
     pattern: 'C5 E5 G5 E5 C5 E5 G5 C6 A4 C5 E5 C5 A4 C5 E5 A5', gain: 0.55,
   },
   {
-    id: 'bell', name: 'Keys · FM bell', kind: 'keys',
-    equation: 'sin(TAU*f*tau + index*exp(-tau*2)*sin(TAU*f*ratio*tau)) * exp(-tau*decay)',
-    params: { ratio: P(3.5, 0.5, 8), index: P(2.5, 0, 8), decay: P(3, 0.5, 10) },
-    pattern: 'E5 . . G5 . . C6 . . . B5 . G5 . . .', echo: 0.35, gain: 0.45,
-  },
-  {
     id: 'lead', name: 'Lead · vibrato square', kind: 'keys',
     equation: 'sqr(f*tau + vib*sin(TAU*6*tau), width) * ad(tau, 0.01, decay)',
     params: { vib: P(0.15, 0, 1), width: P(0.5, 0.1, 0.9), decay: P(1.5, 0.2, 6) },
@@ -253,9 +247,9 @@ export const SONGS = {
       track('clap', { pattern: '........x.......', gain: 0.5 }),
       track('hat', { pattern: 'x.x.x.x.x.x.xxxxx.x.x.x.x.x.x.x.', params: { decay: 80 }, gain: 0.3 }),
       track('rim', { pattern: '...x.....x....x.', gain: 0.22 }),
-      track('bell', {
-        name: 'Bells', pattern: 'A5 . . C6 . . E6 . D6 . . C6 . . A5 . G5 . . . A5 . . C6 . . . . . . . .',
-        params: { ratio: 3.5, decay: 2.5 }, echo: 0.35, gain: 0.32,
+      track('piano', {
+        pattern: 'A4 . . C5 . . E5 . D5 . . C5 . . A4 . G4 . . . A4 . . C5 . . . . . . . .',
+        params: { bright: 1, decay: 2.2, hammer: 0.08 }, echo: 0.2, gain: 0.45,
       }),
       track('choir', { pattern: chords(['Am', 'F', 'C', 'G'], -1), gain: 0.3 }),
     ],
@@ -299,7 +293,7 @@ export const SONGS = {
         name: 'Wobble', pattern: 'C2 . . . . . . . . . . . . . . . Eb2 . . . . . . . G1 . . . . . . . C2 . . . . . . . . . . . . . . . Bb1 . . . . . . . G1 . . . Ab1 . . .',
         params: { rate: 3 }, gain: 0.7,
       }),
-      track('bell', { name: 'Bells', pattern: 'G5 . . . Eb5 . . . F5 . . . D5 . . .', rate: 1, gain: 0.25 }),
+      track('piano', { pattern: 'G4 . . . Eb4 . . . F4 . . . D4 . . .', rate: 1, params: { decay: 2.4 }, gain: 0.4 }),
       track('riser', { name: 'Riser', pattern: '.'.repeat(56) + 'x.......', params: { rise: 1 }, gain: 0.3 }),
     ],
   },
@@ -312,7 +306,7 @@ export const SONGS = {
       track('hat', { pattern: 'x.x.x.x.x.x.x.xx', gain: 0.25, params: { decay: 70 } }),
       track('lofikeys', { pattern: chords(['Am', 'F', 'C', 'G']).split(' ').map((c) => `${c} . . . . . . .`).join(' '), rate: 2 }),
       track('sub', { pattern: roots(['Am', 'F', 'C', 'G']).split(' ').map((n) => `${n} . . . . . . . . . . . . . . .`).join(' ') }),
-      track('bell', { pattern: 'E5 . . . . . G5 . . . . . C6 . . . . . . . B5 . . . . . . . . . . .', gain: 0.25 }),
+      track('piano', { pattern: 'E4 . . . . . G4 . . . . . C5 . . . . . . . B4 . . . . . . . . . . .', params: { bright: 0.5, decay: 1.2 }, lp: 3000, gain: 0.4 }),
     ],
   },
   // Square waves: sqr(f*tau, duty).

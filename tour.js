@@ -67,9 +67,13 @@ export function startTour() {
     Object.assign(hole.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${Math.max(0, y1 - y0)}px` });
     // Beside the spotlight if it is big (the circle), else below it, else above, else at the bottom.
     const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight, gap = 14;
+    // Never cover the circle: a target inside it (the play button) puts the card beside the whole circle.
+    const ring = el.closest('#orbit')?.getBoundingClientRect();
+    const z = ring && ring.height > vh * 0.4 ? { top: ring.top, height: ring.height, x0: ring.left - pad, x1: ring.right + pad }
+      : { top: r.top, height: r.height, x0, x1 };
     let left, top;
-    if (r.height > vh * 0.4 && vw - x1 > cw + gap * 2) { left = x1 + gap; top = Math.max(12, Math.min(vh - ch - 12, r.top + 40)); }
-    else if (r.height > vh * 0.4 && x0 > cw + gap * 2) { left = x0 - gap - cw; top = Math.max(12, Math.min(vh - ch - 12, r.top + 40)); }
+    if (z.height > vh * 0.4 && vw - z.x1 > cw + gap * 2) { left = z.x1 + gap; top = Math.max(12, Math.min(vh - ch - 12, z.top + 40)); }
+    else if (z.height > vh * 0.4 && z.x0 > cw + gap * 2) { left = z.x0 - gap - cw; top = Math.max(12, Math.min(vh - ch - 12, z.top + 40)); }
     else {
       top = y1 + gap;
       if (top + ch > vh - 12) top = y0 - gap - ch;
