@@ -1921,7 +1921,21 @@ const feedDeps = {
     toast(`Playing "${beat.title}" by ${beat.author}`);
   },
 };
-if (inArtifact) import('./feed-artifact.js').then((m) => m.initArtifactFeed(feedDeps)).catch(() => { $('#feed').style.display = 'none'; });
+// The feed is a drawer: the Feed button opens it, a beat, the scrim, ✕ or Esc closes it.
+const feedScrim = document.body.appendChild(h('div', { class: 'feed-scrim' }));
+document.body.append($('#feed')); // out of the page flow, so nothing stacks over it
+function feedDrawer(open) {
+  document.body.classList.toggle('feed-open-now', open);
+  $('#feed-toggle').setAttribute('aria-expanded', String(open));
+  if (open) { window.track?.('feed opened'); $('#feed-close').focus(); }
+}
+$('#feed-toggle').addEventListener('click', () => feedDrawer(!document.body.classList.contains('feed-open-now')));
+$('#feed-close').addEventListener('click', () => { feedDrawer(false); $('#feed-toggle').focus(); });
+feedScrim.addEventListener('click', () => feedDrawer(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('feed-open-now') && !$('#post-dialog').open) feedDrawer(false); });
+const loadBeatInPage = feedDeps.loadBeat;
+feedDeps.loadBeat = (...args) => { feedDrawer(false); loadBeatInPage(...args); };
+if (inArtifact) import('./feed-artifact.js').then((m) => m.initArtifactFeed(feedDeps)).catch(() => { $('#feed').style.display = 'none'; $('#feed-toggle').hidden = true; });
 else initFeed(feedDeps);
 
 // --- Simple first: controls appear the first time they're needed ---------------------

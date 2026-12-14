@@ -3,7 +3,8 @@
 ## Midnight colour, no scrolling
 
 - The near-black theme is now a deep midnight indigo, with a soft violet glow at the bottom of the page.
-- The mixer and the live feed are gone from the page, so the editor fits without scrolling. Each grid row keeps its mute button.
+- The mixer is gone from the page, so the editor fits without scrolling. Each grid row keeps its mute button.
+- The live feed is now a drawer: a Feed button in the top bar slides it in from the right, and picking a beat closes it.
 
 ## Unreleased
 

@@ -42,6 +42,7 @@
     <label class="vol" title="Master volume"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="volume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Master volume"></label>
     <button class="ghost" id="export">Export WAV</button>
     <button class="ghost listen-btn" id="listen-btn" type="button" title="Hear it as a finished record">◉ Done · Listen</button>
+    <button class="ghost feed-open" id="feed-toggle" type="button" aria-controls="feed" aria-expanded="false"><span class="live-dot" aria-hidden="true"></span>Feed</button>
     <button class="cta" id="share">Share</button>
     <button class="ghost round" id="help-btn" aria-label="Make your first beat: a hands-on guide" title="Make your first beat">?</button>
   </header>
@@ -99,7 +100,7 @@
           <h2><span class="live-dot" aria-hidden="true"></span>Live feed</h2>
           <p>Beats people just made. Tap one to load it, play it and remix it.</p>
         </div>
-        <button class="btn accent" id="post-btn">Post your beat</button>
+        <div class="feed-btns"><button class="btn accent" id="post-btn">Post your beat</button><button class="feed-close" id="feed-close" type="button" aria-label="Close the feed">✕</button></div>
       </div>
       <ol class="feed-list" id="feed-list"></ol>
       <div class="feed-foot">
