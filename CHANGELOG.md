@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Start by making: the page opens on My beat, a one-bar kit (Kick, Snare, Hat, Bass, Chords, Melody) with no hits yet. The first hit you tap starts the loop, Chords rings add a chord, and My beat is saved between visits. The six songs moved to Examples (a button in the top bar, and a group in the song menu); from an example, "Back to my beat" returns to yours, and "New beat (start over)" clears it. The guide now walks you from an empty kit to a finished beat.
+- Buttons have squarer corners.
+- The piano equation is shorter (five partials) so it reads on one card.
 - Six new songs, all piano-led: Golden Ratio (lo-fi, the new default), Pi Day (piano house, chords and a melody instead of stabs), Euler's Rain (soft piano), Prime Time (dark piano trap, rim shots on prime steps), Fibonacci Funk (a tom on Fibonacci steps) and Pythagoras (pop, I-V-vi-IV). The first seven songs live on as `CLASSIC_SONGS` for `examples/render.mjs`.
 - Smoother record: songs render in a background worker, switching records swaps the disc and plays the new song from the top, and the record stops redrawing the hidden editor underneath it.
 - Melodies are on the piano: Smooth Function's electric piano, Floor Function's pluck, Fourier Drive's square lead and Trig Homework's lo-fi keys are now the hammered-string piano. Square One keeps its chiptune.

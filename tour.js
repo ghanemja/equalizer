@@ -3,21 +3,21 @@
 // ticks and moves on. The page stays usable underneath. Shown on a first visit; "?" replays it.
 
 const STEPS = [
-  { sel: '#play', on: 'play', title: 'Press play',
-    text: 'Tap the big button in the middle (or press space) to hear the beat.',
-    already: () => document.querySelector('#play')?.classList.contains('on'),
-    alreadyText: "It's playing: this is the beat you're going to change. The hand sweeps round as it plays." },
-  { sel: '#orbit', on: 'step', count: 2, title: 'Add some hits',
-    text: 'Each ring is one sound going round the loop. Tap two empty steps on any ring to add hits. Tap a lit one to take it away.' },
+  { sel: '#orbit', on: 'step', count: 3, title: 'Tap in a beat',
+    text: 'Each ring is one sound going round the loop, starting at the top. Tap 3 steps on the outer ring, the Kick. It starts playing on your first tap; tap a lit step to take it away.' },
+  { sel: '#orbit', on: 'step', count: 3, title: 'Add snare and hats',
+    text: 'Now tap a few steps on the Snare and Hat rings. Point at a ring to see its name.' },
+  { sel: '#orbit', on: 'step', count: 2, title: 'Add notes',
+    text: 'Bass, Chords and Melody play notes. Tap a step on one, then pick the note on the keyboard in the sound card.' },
   { sel: '#inspector .eqn', on: 'shape', title: 'Change the sound',
-    text: 'The sound you tapped opened here, and it is made from this equation. Drag any glowing number left or right and listen.' },
+    text: 'Every sound is this equation. Drag any glowing number left or right and listen.' },
   { sel: '#pads', on: 'pad', title: 'Play it live',
     text: 'Hold down a pad while the beat plays. Try Build, then let go for the drop. (Keys 1 to 4 work too.)' },
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
     text: 'Optional: tap a Try example, or type any formula, and press Add to beat. It becomes a new ring.',
     altText: 'Optional: tap Write your own sound, then type any formula (or tap an example) and press Add to beat.' },
-  { sel: '#listen-btn', title: "That's a beat!",
-    text: 'Tap Done · Listen to press it onto a record and watch it play. Share copies a link. Replay this guide any time with ?.' },
+  { sel: '#listen-btn', title: "That's your beat!",
+    text: 'Tap Done · Listen to press it onto a record and watch it play. It is saved as My beat. Examples has finished songs to hear and remix.' },
 ];
 const STORAGE = 'eq-tour';
 

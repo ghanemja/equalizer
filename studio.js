@@ -2,7 +2,7 @@ import {
   compile, EquationError, isParamName, noteToFreq, parsePattern, paramValues, renderSong, toWav, Player, VARIABLES, FUNCTIONS, CONSTANTS,
   triggers, songDuration, beatsPerBar,
 } from './src/equalizer.js?v=dev';
-import { INSTRUMENTS, SONGS, byId, track as makeTrack } from './src/presets.js?v=dev';
+import { INSTRUMENTS, SONGS, STARTER, byId, track as makeTrack } from './src/presets.js?v=dev';
 import { initFeed } from './feed.js?v=dev';
 import { startTour, tourSeen } from './tour.js?v=dev';
 import { readMath } from './src/mathinput.js?v=dev';
@@ -143,6 +143,7 @@ function changed({ now = false } = {}) {
   clearTimeout(renderTimer);
   const go = () => {
     try { localStorage.setItem('eq-song-v8', JSON.stringify(song)); } catch {}
+    if (songPick.value === 'mine') try { localStorage.setItem(MINE_KEY, JSON.stringify(song)); } catch {}
     if (player.playing) player.update(playable());
   };
   if (now) go(); else renderTimer = setTimeout(go, 140);
@@ -469,13 +470,15 @@ function clickCell(row, k) {
     if (picked && picked.track === t && picked.token === k) { cur.toks[k] = '.'; picked = null; }
     else picked = { track: t, token: k };
   } else {
-    cur.toks[k] = [...cur.toks.slice(0, k)].reverse().find(isNote) ?? cur.toks.find(isNote) ?? (kindOf(t) === 'bass' ? 'C2' : 'C4');
+    cur.toks[k] = [...cur.toks.slice(0, k)].reverse().find(isNote) ?? cur.toks.find(isNote) ?? (kindOf(t) === 'bass' ? 'C2' : /chord/i.test(t.name) ? 'C4+E4+G4' : 'C4');
     picked = { track: t, token: k };
   }
   setTokens(t, cur.compact, cur.toks);
   paintRing(row);
   buildInspector();
   changed({ now: true });
+  // Prototyping is listening: the first hit you add starts the loop.
+  if (!player.playing && isHit(cur.toks[k])) play();
 }
 
 function select(i) {
@@ -1617,11 +1620,27 @@ document.addEventListener('keydown', (e) => {
 });
 
 const songPick = $('#song');
-for (const [id, s] of Object.entries(SONGS)) songPick.add(new Option(s.title, id));
-songPick.add(new Option('Blank (one kick)', 'blank'));
+// "My beat" is yours and is kept between visits; the examples are for listening and remixing.
+const MINE_KEY = 'eq-mine-v1';
+const storedMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)); } catch { return null; } };
+const hasHits = (s) => (s?.tracks ?? []).some((t) => { try { return parsePattern(t.pattern).some((x) => x.hit); } catch { return false; } });
+let lastPick = 'mine';
+songPick.add(new Option('My beat', 'mine'));
+const exampleGroup = document.createElement('optgroup');
+exampleGroup.label = 'Examples';
+for (const [id, s] of Object.entries(SONGS)) exampleGroup.append(new Option(s.title, id));
+songPick.append(exampleGroup);
+songPick.add(new Option('New beat (start over)', 'blank'));
 songPick.addEventListener('change', () => {
-  if (songPick.value === 'shared' || songPick.value === 'feed') return;
-  load(songPick.value === 'blank' ? { title: 'Blank', bpm: 120, bars: 4, tracks: [makeTrack('kick')] } : structuredClone(SONGS[songPick.value]));
+  if (songPick.value === 'shared' || songPick.value === 'feed') { lastPick = songPick.value; return; }
+  if (songPick.value === 'blank') {
+    const mine = lastPick === 'mine' ? song : storedMine();
+    if (hasHits(mine) && !confirm('Start a new beat? This clears the one under My beat.')) { songPick.value = lastPick; return; }
+    try { localStorage.removeItem(MINE_KEY); } catch {}
+    songPick.value = 'mine';
+  }
+  lastPick = songPick.value;
+  load(songPick.value === 'mine' ? (storedMine() ?? structuredClone(STARTER)) : structuredClone(SONGS[songPick.value]));
   changed({ now: true });
 });
 
@@ -1904,9 +1923,9 @@ window.addEventListener('hashchange', async () => {
     changed({ now: true });
   } catch { toast("That share link couldn't be read"); }
 });
-if (!initial) { try { initial = JSON.parse(localStorage.getItem('eq-song-v8')); } catch {} }
-load(initial ?? structuredClone(SONGS.golden));
-if (!initial) songPick.value = 'golden';
+// Start where you make things: your own beat (a fresh kit on a first visit), unless a link brought one.
+if (!initial) { load(storedMine() ?? structuredClone(STARTER)); songPick.value = 'mine'; firstTour(); }
+else load(initial);
 requestAnimationFrame(frame);
 
 // The sticky side panels sit just under the top bar, however many rows it wraps to.
@@ -2001,8 +2020,12 @@ const listen = (() => {
   const ids = Object.keys(SONGS);
   const count = h('span', { class: 'cd-pick__n' });
   const playBtn = h('button', { class: 'listen__play', type: 'button' });
+  const remixText = h('span', { text: 'Remix this song' });
   const remix = h('button', { class: 'listen__remix', type: 'button', onclick: () => edit() },
-    h('span', { 'aria-hidden': 'true', text: '◎' }), 'Remix this song');
+    h('span', { class: 'ico', 'aria-hidden': 'true', text: '◎' }), remixText);
+  // From an example, one tap back to your own beat in the editor.
+  const mineBtn = h('button', { class: 'listen__mine ghost', type: 'button', text: '✎ Back to my beat',
+    onclick: () => { if (player.playing) stop(); songPick.value = 'mine'; songPick.dispatchEvent(new Event('change')); edit(); } });
   const minipads = h('div', { class: 'listen__pads', role: 'group', 'aria-label': 'Live effects: hold one while it plays' },
     ...[['filter', 'Filter', '--cyan'], ['echo', 'Echo', '--violet'], ['stutter', 'Stutter', '--amber'], ['build', 'Build', '--lime']].map(([fx, name, c], k) => {
       const b = h('button', { class: 'listen__pad', type: 'button', style: `--c: var(${c})`, title: `Hold for ${name.toLowerCase()} (key ${k + 1})` }, h('b', { text: name }), h('small', { text: `hold · ${k + 1}` }));
@@ -2023,7 +2046,7 @@ const listen = (() => {
       h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Previous record', text: '‹', onclick: () => step(-1) }),
       playBtn,
       h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Next record', text: '›', onclick: () => step(1) }),
-      remix),
+      remix, mineBtn),
     minipads,
     h('p', { class: 'listen__note' }, count, ' · tap a coloured ring to switch that sound on or off'));
 
@@ -2034,7 +2057,10 @@ const listen = (() => {
     title.textContent = song.title;
     labelTitle.textContent = song.title;
     const at = ids.indexOf(songPick.value);
-    count.textContent = at < 0 ? song.title : `Record ${at + 1} of ${ids.length}`;
+    count.textContent = at < 0 ? song.title : `Example ${at + 1} of ${ids.length}`;
+    const mine = songPick.value === 'mine';
+    remixText.textContent = mine ? 'Keep editing' : 'Remix this song';
+    mineBtn.hidden = mine;
     if (!triggerCache) computeTriggers();
     loopLen = songDuration(song);
     const live = song.tracks.map((t, index) => ({ t, index })).filter(({ t }) => !problem(t)).slice(0, 14);
@@ -2117,7 +2143,7 @@ const listen = (() => {
   label.addEventListener('click', toggleplay);
 
   // --- Each frame: turn the disc, light the marks that reach the laser, throw sparks ----
-  let angle = 0, lastPos = null, lastNow = 0, open = true;
+  let angle = 0, lastPos = null, lastNow = 0, open = false;
   const flying = [];
   function tick(now) {
     if (!open) return;
@@ -2245,10 +2271,19 @@ const listen = (() => {
   document.addEventListener('eq:play', () => paintPlay());
   document.addEventListener('eq:stop', () => paintPlay());
 
+  // The page starts in the editor; the record is where a finished beat (or an example) plays.
+  root.hidden = true;
   document.body.append(root);
-  document.documentElement.classList.add('listening');
-  paint();
-  requestAnimationFrame(frameLoop);
   return { show, edit, paint, get open() { return open; } };
 })();
 $('#listen-btn').addEventListener('click', () => listen.show());
+// Examples: open the record on the first example song (or the one already picked) and play it.
+$('#examples-btn').addEventListener('click', async () => {
+  if (!(songPick.value in SONGS)) {
+    if (player.playing) stop();
+    songPick.value = Object.keys(SONGS)[0];
+    songPick.dispatchEvent(new Event('change'));
+  }
+  listen.show();
+  if (!player.playing) await play();
+});

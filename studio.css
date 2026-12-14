@@ -920,7 +920,7 @@ body {
   display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 22px; margin-left: 8px; border-radius: 999px; cursor: pointer;
   border: 1px solid #3a3a52; background: #14141d; color: var(--text); font-weight: 600; font-size: 15px;
 }
-.listen__remix span { font-size: 18px; color: var(--cyan); }
+.listen__remix .ico { font-size: 18px; color: var(--cyan); }
 .listen__remix:hover { border-color: var(--cyan); color: #fff; }
 :where(.listen__play, .listen__remix, .listen__pad):focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 .listen__pads { display: flex; gap: 8px; }
@@ -966,3 +966,7 @@ body {
 
 /* Keep the record cheap to draw: the editor underneath is hidden while it is up. */
 .listening .topbar, .listening main.stage, .listening > body > footer { visibility: hidden; }
+
+/* Squarer buttons: small corner radius everywhere except the true circles (play core, record, knobs). */
+:is(button, .pill, .as-text summary, .cd-chip, .listen__pad, .pad):not(.core, .cd, .cd__label, .mute, .knob) { border-radius: 8px !important; }
+.listen__mine[hidden] { display: none; }
