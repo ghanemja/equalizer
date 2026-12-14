@@ -3,21 +3,21 @@
 // ticks and moves on. The page stays usable underneath. Shown on a first visit; "?" replays it.
 
 const STEPS = [
-  { sel: '#orbit', on: 'step', count: 3, title: 'Tap in a beat',
-    text: 'Each row is one sound, and the loop plays left to right. Tap 3 squares on the Kick row. It starts playing on your first tap; tap a lit square to take it away. Try the first square of each beat: 1, 2, 3, 4.' },
-  { sel: '#orbit', on: 'step', count: 3, title: 'Add snare and hats',
-    text: 'Now add the Snare on beats 2 and 4, and a few Hat squares in between.' },
-  { sel: '#orbit', on: 'step', count: 2, title: 'Add notes',
-    text: 'Bass, Chords and Melody play notes. Tap a square on one, then pick the note on the keyboard in the sound card.' },
+  { sel: '#play', on: 'play', title: 'Press play',
+    text: 'Press Play (or the space bar) to hear the beat.',
+    already: () => document.querySelector('#play')?.classList.contains('on'),
+    alreadyText: "It's playing. The green line shows where the loop is." },
+  { sel: '#orbit', on: 'step', count: 3, title: 'Change the beat',
+    text: 'Each row is one sound, and the loop plays left to right. Tap 3 squares to add hits, or tap lit ones to take them away.' },
+  { sel: '#orbit', on: 'step', count: 1, title: 'Change a note',
+    text: 'Rows like Bass play notes. Tap a lit square on one, then pick a new note on the keyboard in the sound card.' },
   { sel: '#inspector .card-top', on: 'shape', title: 'Change the sound',
     text: 'Drag a slider and listen. The math in the corner is the sound itself: its numbers move with the sliders, and you can drag them too.' },
-  { sel: '#pads', on: 'pad', title: 'Play it live',
-    text: 'Hold down a pad while the beat plays. Try Build, then let go for the drop. (Keys 1 to 4 work too.)' },
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
     text: 'Optional: tap a Try example, or type any formula, and press Add to beat. It becomes a new row.',
     altText: 'Optional: tap Write your own sound, then type any formula (or tap an example) and press Add to beat.' },
   { sel: '#listen-btn', title: "That's your beat!",
-    text: 'Tap Done · Listen to press it onto a record and watch it play. It is saved as My beat. Examples has finished songs to hear and remix.' },
+    text: 'Tap Done · Listen to press it onto a record and watch it play. The menu at the top has more songs, and My beat is a blank one to make your own.' },
 ];
 const STORAGE = 'eq-tour';
 

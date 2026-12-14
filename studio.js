@@ -144,6 +144,7 @@ function changed({ now = false } = {}) {
   const go = () => {
     try { localStorage.setItem('eq-song-v8', JSON.stringify(song)); } catch {}
     if (songPick.value === 'mine') try { localStorage.setItem(MINE_KEY, JSON.stringify(song)); } catch {}
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ pick: songPick.value, song })); } catch {}
     if (player.playing) player.update(playable());
   };
   if (now) go(); else renderTimer = setTimeout(go, 140);
@@ -1616,6 +1617,7 @@ document.addEventListener('keydown', (e) => {
 const songPick = $('#song');
 // "My beat" is yours and is kept between visits; the examples are for listening and remixing.
 const MINE_KEY = 'eq-mine-v1';
+const LAST_KEY = 'eq-last-v1';      // the song you had open, and which menu entry it came from
 const storedMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY)); } catch { return null; } };
 const hasHits = (s) => (s?.tracks ?? []).some((t) => { try { return parsePattern(t.pattern).some((x) => x.hit); } catch { return false; } });
 let lastPick = 'mine';
@@ -1866,37 +1868,7 @@ function paintMeters(pos) {
   $('#orbit').style.setProperty('--pulse', pulse.toFixed(3));
 }
 
-// Pads: hold for an effect, let go to end it. Keys 1-4 do the same.
-const held = new Set();
-async function padFx(name, on) {
-  if (on === held.has(name)) return;
-  const pad = document.querySelector(`.pad[data-fx="${name}"]`);
-  if (on) held.add(name); else held.delete(name);
-  pad.classList.toggle('on', on);
-  pad.setAttribute('aria-pressed', String(on));
-  $('#orbit').classList.toggle(`fx-${name}`, on);
-  if (on) did('pad');
-  if (on && !player.playing) await play();
-  if (held.has(name) === on) player.fx(name, on, 60 / song.bpm);
-}
-const PAD_KEYS = { Digit1: 'filter', Digit2: 'echo', Digit3: 'stutter', Digit4: 'build' };
-for (const pad of document.querySelectorAll('.pad')) {
-  const name = pad.dataset.fx;
-  pad.setAttribute('aria-pressed', 'false');
-  pad.addEventListener('pointerdown', (e) => { e.preventDefault(); pad.setPointerCapture(e.pointerId); padFx(name, true); });
-  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(ev, () => padFx(name, false));
-  pad.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); padFx(name, true); } });
-  pad.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') padFx(name, false); });
-  pad.addEventListener('contextmenu', (e) => e.preventDefault());
-}
-document.addEventListener('keydown', (e) => {
-  const name = PAD_KEYS[e.code];
-  if (!name || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable], [role=slider]')) return;
-  e.preventDefault();
-  padFx(name, true);
-});
-document.addEventListener('keyup', (e) => { const name = PAD_KEYS[e.code]; if (name) padFx(name, false); });
-addEventListener('blur', () => { for (const name of [...held]) padFx(name, false); });
+
 
 // --- Start ---------------------------------------------------------------------------
 
@@ -1918,8 +1890,16 @@ window.addEventListener('hashchange', async () => {
   } catch { toast("That share link couldn't be read"); }
 });
 // Start where you make things: your own beat (a fresh kit on a first visit), unless a link brought one.
-if (!initial) { load(storedMine() ?? structuredClone(STARTER)); songPick.value = 'mine'; firstTour(); }
-else load(initial);
+// Start where you left off; on a first visit, on Fibonacci Funk.
+if (!initial) {
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(LAST_KEY)); } catch {}
+  const pickable = last?.song && [...songPick.options].some((o) => o.value === last.pick);
+  if (pickable) { load(last.song); songPick.value = last.pick; }
+  else { load(structuredClone(SONGS.fib)); songPick.value = 'fib'; }
+  lastPick = songPick.value;
+  firstTour();
+} else load(initial);
 requestAnimationFrame(frame);
 
 // The sticky side panels sit just under the top bar, however many rows it wraps to.
@@ -1957,13 +1937,11 @@ function paintUI() {
   const full = shown.has('all');
   document.body.classList.toggle('ui-simple', !full);
   for (const p of PARTS) document.body.classList.toggle(`show-${p}`, full || shown.has(p));
-  $('#ui-toggle').textContent = full ? 'Simple view' : 'All controls';
-  $('#ui-toggle').setAttribute('aria-pressed', String(full));
   const hint = $('#hint');
   hint.textContent = full ? "Tap a step to add a hit. Tap a sound's name to open it."
     : !shown.has('card') ? "Tap a square to add a hit. The loop plays left to right."
     : !shown.has('mixer') ? 'Now drag a glowing number in the equation to change how that sound sounds.'
-    : 'Hold a pad to play it live, or write a sound of your own.';
+    : 'Write a sound of your own, or press Done · Listen to hear it as a record.';
 }
 function reveal(part) {
   if (shown.has('all') || shown.has(part)) return;
@@ -1975,11 +1953,6 @@ function reveal(part) {
   el?.classList.add('appear');
   setTimeout(() => el?.classList.remove('appear'), 800);
 }
-$('#ui-toggle').addEventListener('click', () => {
-  if (shown.has('all')) shown.clear(); else shown.add('all');
-  saveUI();
-  paintUI();
-});
 $('#write-math').addEventListener('click', () => { reveal('math'); newSound(); });
 document.addEventListener('eq:step', () => { if (++stepTaps >= 3) reveal('mixer'); });
 document.addEventListener('eq:shape', () => reveal('mixer'));
@@ -2006,7 +1979,16 @@ const listen = (() => {
     h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), labelTitle), h('span', { class: 'cd__hole' }), say);
   const sparks = h('canvas', { class: 'cd__sparks', 'aria-hidden': 'true' });
   const disc = h('div', { class: 'cd' }, spin, h('span', { class: 'cd__laser', 'aria-hidden': 'true' }), label);
-  const stage = h('div', { class: 'listen__stage' }, disc, sparks);
+  // The record player: a plinth, the platter the disc sits on, and a tone arm that swings on while it plays.
+  const arm = mk('svg', { class: 'tonearm', viewBox: '0 0 120 460', 'aria-hidden': 'true' });
+  arm.innerHTML = '<rect x="68" y="2" width="24" height="28" rx="5" fill="#3a3a4c"/>'
+    + '<path d="M80 50 L80 300 L50 398" fill="none" stroke="#c9c9d6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<path d="M36 390 L64 396 L58 442 L30 436 Z" fill="#e6e6f0"/><circle cx="44" cy="438" r="3" fill="var(--lime)"/>'
+    + '<circle cx="80" cy="50" r="30" fill="#25252f" stroke="#3b3b4d" stroke-width="3"/><circle cx="80" cy="50" r="12" fill="#55556a"/>';
+  const turntable = h('div', { class: 'turntable' },
+    h('span', { class: 'tt-body', 'aria-hidden': 'true' }), h('span', { class: 'platter', 'aria-hidden': 'true' }), disc, arm,
+    h('span', { class: 'tt-light', 'aria-hidden': 'true' }));
+  const stage = h('div', { class: 'listen__stage' }, turntable, sparks);
 
   const title = h('h1', { class: 'listen__title' });
   const meta = h('p', { class: 'listen__meta' });
@@ -2018,16 +2000,8 @@ const listen = (() => {
   const remix = h('button', { class: 'listen__remix', type: 'button', onclick: () => edit() },
     h('span', { class: 'ico', 'aria-hidden': 'true', text: '◎' }), remixText);
   // From an example, one tap back to your own beat in the editor.
-  const mineBtn = h('button', { class: 'listen__mine ghost', type: 'button', text: '✎ Back to my beat',
+  const mineBtn = h('button', { class: 'listen__mine ghost', type: 'button', text: '✎ Make my own',
     onclick: () => { if (player.playing) stop(); songPick.value = 'mine'; songPick.dispatchEvent(new Event('change')); edit(); } });
-  const minipads = h('div', { class: 'listen__pads', role: 'group', 'aria-label': 'Live effects: hold one while it plays' },
-    ...[['filter', 'Filter', '--cyan'], ['echo', 'Echo', '--violet'], ['stutter', 'Stutter', '--amber'], ['build', 'Build', '--lime']].map(([fx, name, c], k) => {
-      const b = h('button', { class: 'listen__pad', type: 'button', style: `--c: var(${c})`, title: `Hold for ${name.toLowerCase()} (key ${k + 1})` }, h('b', { text: name }), h('small', { text: `hold · ${k + 1}` }));
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); padFx(fx, true); });
-      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { b.classList.remove('on'); padFx(fx, false); });
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-      return b;
-    }));
   const root = h('div', { class: 'listen', role: 'region', 'aria-label': 'Now playing' },
     h('div', { class: 'listen__bg' }),
     h('header', { class: 'listen__bar' },
@@ -2041,7 +2015,6 @@ const listen = (() => {
       playBtn,
       h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Next record', text: '›', onclick: () => step(1) }),
       remix, mineBtn),
-    minipads,
     h('p', { class: 'listen__note' }, count, ' · tap a coloured ring to switch that sound on or off'));
 
   // --- The record: grooves from the song's real hit times -------------------------------
@@ -2250,8 +2223,33 @@ const listen = (() => {
     requestAnimationFrame(frameLoop);
     if (reduce.matches) return;
     root.classList.add('coming');
-    discFly($('#orbit').getBoundingClientRect(), disc.getBoundingClientRect(), true).finished
-      .then(() => { disc.getAnimations().forEach((a) => a.cancel()); root.classList.remove('coming'); }).catch(() => {});
+    pressRecord().then(() => root.classList.remove('coming'));
+  }
+  // "Done": the grid spins and rounds itself into a disc, which drops onto the turntable.
+  function pressRecord() {
+    const orbit = $('#orbit');
+    const from = orbit.getBoundingClientRect(), to = disc.getBoundingClientRect();
+    const ghost = orbit.cloneNode(true);
+    ghost.removeAttribute('id');
+    ghost.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+    ghost.classList.add('morph-ghost');
+    Object.assign(ghost.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` });
+    document.body.append(ghost);
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    const sx = to.width / from.width, sy = to.height / from.height;
+    const morph = ghost.animate([
+      { transform: 'none', borderRadius: '14px', opacity: 1 },
+      { transform: `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(${(1 + sx) / 2}, ${(1 + sy) / 2}) rotate(-120deg)`, borderRadius: '50%', opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) rotate(-360deg)`, borderRadius: '50%', opacity: 0.9, offset: 0.85 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy}) rotate(-400deg)`, borderRadius: '50%', opacity: 0 },
+    ], { duration: 1100, easing: 'cubic-bezier(.55, 0, .25, 1)', fill: 'both' });
+    const drop = disc.animate([
+      { opacity: 0, transform: 'translateY(-18px) scale(1.06)' },
+      { opacity: 0, transform: 'translateY(-18px) scale(1.06)', offset: 0.72 },
+      { opacity: 1, transform: 'translateY(0) scale(1)', offset: 0.9 },
+      { opacity: 1, transform: 'translateY(0) scale(1)' },
+    ], { duration: 1250, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+    return Promise.allSettled([morph.finished, drop.finished]).then(() => { ghost.remove(); drop.cancel(); });
   }
   const frameLoop = (now) => { if (!open) return; tick(now); requestAnimationFrame(frameLoop); };
 
@@ -2271,13 +2269,4 @@ const listen = (() => {
   return { show, edit, paint, get open() { return open; } };
 })();
 $('#listen-btn').addEventListener('click', () => listen.show());
-// Examples: open the record on the first example song (or the one already picked) and play it.
-$('#examples-btn').addEventListener('click', async () => {
-  if (!(songPick.value in SONGS)) {
-    if (player.playing) stop();
-    songPick.value = Object.keys(SONGS)[0];
-    songPick.dispatchEvent(new Event('change'));
-  }
-  listen.show();
-  if (!player.playing) await play();
-});
+

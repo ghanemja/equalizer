@@ -1056,3 +1056,39 @@ body {
   .slider { grid-template-columns: 6.5em minmax(0, 1fr) 3.2em; }
 }
 .listening .tour { display: none; }
+.ui-simple:not(.show-mixer) #deck { display: none; }
+
+/* ---- The record player ---- */
+.turntable {
+  --rw: 1.36;
+  --d: min(calc(100cqh / 1.14), calc(100cqw / var(--rw)), 540px);
+  position: relative; width: calc(var(--d) * var(--rw)); height: calc(var(--d) * 1.14);
+}
+@container (max-width: 520px) { .turntable { --rw: 1.18; } }
+.tt-body {
+  position: absolute; inset: 0; border-radius: 22px;
+  background: linear-gradient(160deg, #20202b, #101017 60%, #0c0c12); border: 1px solid #2c2c3a;
+  box-shadow: 0 50px 90px -40px #000, inset 0 1px 0 rgb(255 255 255 / .07);
+}
+.tt-light {
+  position: absolute; left: calc(var(--d) * .05); bottom: calc(var(--d) * .035); width: 8px; height: 8px; border-radius: 50%;
+  background: #333; box-shadow: none; transition: background .3s, box-shadow .3s;
+}
+.listen.playing .tt-light { background: var(--lime); box-shadow: 0 0 10px var(--lime); }
+.platter {
+  position: absolute; left: calc(var(--d) * .045); top: calc(var(--d) * .055); width: calc(var(--d) * 1.03); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, #1a1a22 0 40%, #0d0d12 72%); box-shadow: 0 0 0 2px #2b2b38, 0 14px 30px -12px #000;
+}
+.listen .turntable .cd { position: absolute; left: calc(var(--d) * .06); top: calc(var(--d) * .07); width: var(--d); }
+.tonearm {
+  position: absolute; right: calc(var(--d) * .035); top: calc(var(--d) * .05); height: calc(var(--d) * .9); width: auto; aspect-ratio: 120 / 460;
+  transform-origin: 66.7% 10.9%; transform: rotate(-4deg); transition: transform 1s cubic-bezier(.3, .7, .2, 1);
+  filter: drop-shadow(0 10px 8px rgb(0 0 0 / .55)); z-index: 2; pointer-events: none;
+}
+.listen.playing .tonearm { transform: rotate(20deg); }
+.listen.coming .tonearm { transform: rotate(-4deg); }
+.listen.coming .tt-body, .listen.coming .platter, .listen.coming .tonearm, .listen.coming .tt-light { animation: tt-in .8s cubic-bezier(.2, .8, .2, 1) .15s both; }
+@keyframes tt-in { from { opacity: 0; translate: 0 50px; } }
+.listen.leaving .tt-body, .listen.leaving .platter, .listen.leaving .tonearm, .listen.leaving .tt-light { opacity: 0; transition: opacity .4s ease; }
+.morph-ghost { position: fixed; z-index: 95; margin: 0; overflow: hidden; pointer-events: none; transform-origin: center; background: #101017; border: 1px solid #2c2c3a; }
+@media (prefers-reduced-motion: reduce) { .tonearm { transition: none; } }

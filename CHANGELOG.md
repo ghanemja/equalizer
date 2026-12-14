@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Opens on Fibonacci Funk (first in the menu), and comes back to whatever song you had open. My beat in the menu is a blank kit to make your own.
+- Done · Listen presses the beat onto a record: the grid spins and rounds into a disc, which drops onto a turntable, and the tone arm swings on while it plays.
+- Removed the live-effect pads, the All controls button and the Examples button (the songs are in the menu). Controls still appear as you use them.
 - The editor is a grid: one row per sound with its name on the left, the bar's steps as squares left to right, numbered by beat, and a playhead sliding across. The circle lives on as the record in listen mode.
 - The sound card leads with plain sliders (Brightness, Length, Hammer, and so on), with the live equation and its plot in a compact panel at the top right. Sliders and the equation's numbers move together; "Open" expands the math to edit or type it.
 - The guide hides while the record is up, and talks in rows and squares.

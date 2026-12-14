@@ -232,6 +232,20 @@ const comp = (voicings, rhythm) => voicings.map((v) => rhythm.split(/\s+/).map((
 const line = (rootsList, rhythm) => rootsList.map((r) => rhythm.split(/\s+/).map((k) => (k === 'r' ? r : k)).join(' ')).join(' ');
 
 export const SONGS = {
+  // 1, 1, 2, 3, 5, 8, 13: the cowbell-ish tom plays on Fibonacci steps. A two-chord funk vamp.
+  fib: {
+    title: 'Fibonacci Funk', bpm: 112, bars: 4,
+    tracks: [
+      track('kick', { pattern: 'x......x..x.....', params: { decay: 8 }, gain: 0.9 }),
+      track('snare', { pattern: '....x.......x...', params: { tone: 0.3, decay: 18 }, gain: 0.8 }),
+      track('hat', { pattern: 'xxxxxxxxxxxxxxxx', params: { decay: 90 }, gain: 0.18 }),
+      track('tom', { name: 'Fibonacci', pattern: '.xxx.x..x....x..', gain: 0.22 }),
+      track('fmbass', { name: 'Bass', pattern: Array(2).fill('D2 . D3 . . D2 . . C3 . D3 . A2 . C3 . G2 . G3 . . G2 . . F3 . G3 . D3 . F3 .').join(' '),
+        params: { index: 2, decay: 1.5 }, lp: 1200, gain: 0.55 }),
+      track('piano', { name: 'Comp', pattern: comp(['C4+F4+A4', 'B3+F4+G4', 'C4+F4+A4', 'B3+F4+G4'], '. . c . . c . . . . c . c . . .'),
+        params: { bright: 1.2, decay: 3, hammer: 0.1 }, pan: 0.15, gain: 0.68 }),
+    ],
+  },
   // phi = (1 + sqrt(5)) / 2. A slow lo-fi piano over Fmaj7, Em7, Dm7, Cmaj9: each chord a step down.
   golden: {
     title: 'Golden Ratio', bpm: 86, bars: 4,
@@ -297,20 +311,6 @@ export const SONGS = {
         'G5 . . Eb5 . . C5 . . . . . D5 . Eb5 .', 'C5 . . . . . Ab4 . . . C5 . Eb5 . . .',
         'G5 . . Eb5 . . Bb4 . . . . . C5 . Eb5 .', 'D5 . . . F5 . . . Eb5 . D5 . Bb4 . . .'].join(' '),
         params: { bright: 1.1, decay: 2, hammer: 0.08 }, gain: 0.54 }),
-    ],
-  },
-  // 1, 1, 2, 3, 5, 8, 13: the cowbell-ish tom plays on Fibonacci steps. A two-chord funk vamp.
-  fib: {
-    title: 'Fibonacci Funk', bpm: 112, bars: 4,
-    tracks: [
-      track('kick', { pattern: 'x......x..x.....', params: { decay: 8 }, gain: 0.9 }),
-      track('snare', { pattern: '....x.......x...', params: { tone: 0.3, decay: 18 }, gain: 0.8 }),
-      track('hat', { pattern: 'xxxxxxxxxxxxxxxx', params: { decay: 90 }, gain: 0.18 }),
-      track('tom', { name: 'Fibonacci', pattern: '.xxx.x..x....x..', gain: 0.22 }),
-      track('fmbass', { name: 'Bass', pattern: Array(2).fill('D2 . D3 . . D2 . . C3 . D3 . A2 . C3 . G2 . G3 . . G2 . . F3 . G3 . D3 . F3 .').join(' '),
-        params: { index: 2, decay: 1.5 }, lp: 1200, gain: 0.55 }),
-      track('piano', { name: 'Comp', pattern: comp(['C4+F4+A4', 'B3+F4+G4', 'C4+F4+A4', 'B3+F4+G4'], '. . c . . c . . . . c . c . . .'),
-        params: { bright: 1.2, decay: 3, hammer: 0.1 }, pan: 0.15, gain: 0.68 }),
     ],
   },
   // a^2 + b^2 = c^2, and I, V, vi, IV: the four chords half of pop is built on, in G.
