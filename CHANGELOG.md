@@ -3,7 +3,8 @@
 ## Keyboard piano, and a sound card in three steps
 
 - Your computer keyboard plays the piano, like a music app: A S D F G H J K are the white keys (A is C), W E T Y U O P the black ones, Z and X move down or up an octave, Shift adds to a chord. Each piano key shows its letter. After you tap a lit square in a row, the next key you play sets that note.
-- The sound card is three numbered sections that open one at a time: 1 Sound (sliders and math, effects under it), 2 Notes (the piano), 3 Rhythm. Tapping a note in the beat opens Notes; playing the keyboard does too.
+- The sound card is three steps with a step bar at the top: 1 Sound (sliders and math, effects under it), 2 Notes (the piano), 3 Rhythm. Only the current step is on screen, each fits without scrolling, and Back / Next move between them. Tapping a note in the beat, or playing the keyboard, goes to Notes.
+- The card's name, Hear it, Solo and Remove sit on one row. On laptop screens the top bar stays one row (Export is an icon), long equations show their first lines until you press Open ⤢, and on short screens the small plot folds under the math.
 
 ## Two panels: equation studio and beat
 

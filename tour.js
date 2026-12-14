@@ -12,7 +12,7 @@ const STEPS = [
   { sel: '#orbit', on: 'step', count: 1, title: 'Change a note',
     text: 'Rows like Bass play notes. Tap a lit square on one, then play a key on the piano in the studio (or on your keyboard: A S D F…) to change its note.' },
   { sel: '#inspector .card-top', on: 'shape', title: 'Change the sound',
-    enter: () => { const d = document.querySelector('#inspector details.sec-sound'); if (d && !d.open) d.open = true; },
+    enter: () => document.querySelector('#inspector')?._show?.('sound'),
     text: 'This is the equation studio. Drag a slider and listen. The math is the sound itself: its numbers move with the sliders, and you can drag them too.' },
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
     enter: () => { const tab = document.querySelector('#write-math'); if (tab?.getAttribute('aria-selected') !== 'true') tab?.click(); },

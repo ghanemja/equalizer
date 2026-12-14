@@ -1244,3 +1244,76 @@ footer a { color: #fff; }
 .key.white kbd { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; color: #8a8aa0; }
 .key.black kbd { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; color: #9fc4e2; }
 .key.white small { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center; }
+
+/* ===== Steps 1 2 3: a step bar, one step on screen, Back / Next ===== */
+.stepbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; position: relative; }
+.step-tab {
+  display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 10px;
+  border: 1px solid #1f4665; background: rgb(9 26 42 / .6); color: var(--muted); font: 600 14px/1 var(--sans); cursor: pointer;
+}
+.step-tab:hover { color: var(--text); }
+.step-tab .sec-n { width: 22px; height: 22px; font-size: 12px; background: #3d5d78; }
+.step-tab.done .sec-n { background: #6f8ea8; }
+.step-tab[aria-selected="true"] { color: var(--text); border-color: color-mix(in srgb, var(--c) 70%, #1f4665); background: color-mix(in srgb, var(--c) 12%, #0b2236); }
+.step-tab[aria-selected="true"] .sec-n { background: var(--c); color: #071420; }
+.sec-pane { display: grid; gap: 12px; align-content: start; }
+.sec-pane[hidden] { display: none; }
+.sec-lead { margin: 0; color: rgb(225 240 255 / .82); font-size: 14px; }
+.sec-lead b { color: var(--text); }
+.step-nav { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.step-nav .ghost, .step-nav .cta { height: 40px; font-size: 14px; }
+.sec-pane .notes { padding-top: 0; border-top: 0; }
+.sec-pane .fold { border-top: 1px solid #1a3a54; padding-top: 10px; }
+#studio .sec-sound .card-top { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#studio .sec-sound .shape { gap: 8px; }
+/* a tighter card head, so the step has the room */
+#studio .card-head { gap: 6px 10px; }
+#studio .card-head .acts .hear, #studio .card-head .acts .chip-btn { height: 36px; }
+#studio .who .name { font-size: 20px; }
+
+/* the card's head on one row: name and sound on the left, Hear / Solo / Remove on the right */
+#studio .card-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+#studio .card-head .acts { grid-column: auto; flex-wrap: nowrap; gap: 6px; }
+#studio .card-head .acts .danger { margin-left: 0; }
+#studio .card-head .acts .hear, #studio .card-head .acts .chip-btn { padding: 0 12px; }
+@container (max-width: 440px) {
+  #studio .card-head { grid-template-columns: auto minmax(0, 1fr); }
+  #studio .card-head .acts { grid-column: 1 / -1; }
+}
+/* the top bar stays one row on laptop screens */
+@media (max-width: 1380px) { .vol { display: none; } }
+/* short screens: tighten the steps so each one fits with no scrolling */
+@media (max-height: 860px) and (min-width: 901px) {
+  .studio { padding: 12px 14px 14px; gap: 8px; }
+  #studio #inspector { gap: 8px; }
+  .sec-pane { gap: 8px; }
+  .step-tab { height: 34px; }
+  .sec-lead { font-size: 13px; }
+  #studio .sec-sound .shape { gap: 4px; }
+  #studio .sec-sound .big-plot { height: 84px; }
+  #studio .sec-sound .math-panel:not(.open) .big-plot { height: 60px; }
+  #studio .math-panel { padding: 10px 12px; gap: 6px; }
+  .step-nav .ghost, .step-nav .cta { height: 36px; }
+  .keys { height: 112px; }
+  #studio .rhythm-presets .chip-btn, #studio .rhythm-presets button { height: 30px; }
+  #studio .rhythm select { height: 38px; }
+}
+/* laptop widths: Export becomes an icon button so the top bar stays on one row */
+@media (max-width: 1250px) and (min-width: 901px) {
+  #export { width: 42px; padding: 0; justify-content: center; }
+  #export .lbl { display: none; }
+  .topbar { gap: 8px; }
+}
+/* very short screens: the sound's plot folds away under the math (Open ⤢ shows it) */
+@media (max-height: 760px) and (min-width: 901px) {
+  #studio .math-panel:not(.open) .plot-box { display: none; }
+
+  .keys { height: 100px; }
+}
+/* a long equation shows its first lines; Open ⤢ shows all of it */
+#studio .math-panel:not(.open) .eqn-holder { max-height: 5.4em; overflow: hidden; mask-image: linear-gradient(#000 72%, transparent); -webkit-mask-image: linear-gradient(#000 72%, transparent); }
+@media (max-height: 760px) and (min-width: 901px) {
+  .sec-pane { gap: 6px; }
+  .step-nav { padding-top: 0; }
+  #studio .card-head { gap: 2px 10px; }
+}

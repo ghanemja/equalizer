@@ -1230,20 +1230,16 @@ function buildInspector() {
   mathToggle.addEventListener('click', () => { t._mathOpen = !t._mathOpen; paintMathOpen(); });
   paintMathOpen();
 
-  // Which section is open: the notes when you just tapped one of its notes, else the last one you opened.
+  // Steps 1 2 3 along the top; only the current one shows, so nothing scrolls out of sight.
+  // Tapping one of its notes in the beat jumps to Notes; otherwise the last step you were on.
   const tappedNote = picked && picked.track === t && noteEditor;
   const open = tappedNote ? 'notes' : (t._sec && (t._sec !== 'notes' || noteEditor) ? t._sec : 'sound');
+  const steps = [];
   const section = (id, n, title, sub, ...body) => {
-    const d = h('details', { class: `sec sec-${id}`, name: 'card-sec', 'data-sec': id },
-      h('summary', {}, h('span', { class: 'sec-n', text: String(n) }), h('b', { text: title }), h('span', { class: 'sec-sub', text: sub })),
-      h('div', { class: 'sec-body' }, ...body));
-    d.open = id === open;
-    d.addEventListener('toggle', () => {
-      if (!d.open) return;
-      t._sec = id;
-      for (const o of box.querySelectorAll('details.sec')) if (o !== d) o.open = false; // one at a time, everywhere
-    });
-    return d;
+    const pane = h('div', { class: `sec-pane sec-${id}`, 'data-sec': id, role: 'tabpanel', 'aria-label': `${n}. ${title}` },
+      h('p', { class: 'sec-lead' }, h('b', { text: `${n}. ${title}: ` }), sub), ...body);
+    steps.push({ id, n, title, pane });
+    return pane;
   };
   let n = 0;
   box.append(...[
@@ -1252,11 +1248,11 @@ function buildInspector() {
       h('div', { class: 'who' }, nameInput, h('label', { class: 'from' }, soundPick)),
       h('div', { class: 'acts' }, hear, soloBtn,
         h('button', { class: 'chip-btn danger', text: 'Remove', title: `Remove ${t.name}`, onclick: () => removeTrack(selected) }))),
-    section('sound', ++n, 'Sound', 'how it sounds: drag the sliders',
+    section('sound', ++n, 'Sound', 'drag a slider and listen.',
       h('div', { class: 'card-top' }, h('div', { class: 'shape-box' }, shape), mathPanel),
       fxBox),
-    noteEditor ? section('notes', ++n, 'Notes', 'which notes it plays: use the piano', h('div', { class: 'notes' }, noteEditor)) : null,
-    section('rhythm', ++n, 'Rhythm', 'when it plays: tap squares, or let math write it',
+    noteEditor ? section('notes', ++n, 'Notes', 'pick which notes it plays.', h('div', { class: 'notes' }, noteEditor)) : null,
+    section('rhythm', ++n, 'Rhythm', 'choose when it plays: tap squares in the beat, or let math write it.',
       h('div', { class: 'field' }, h('span', { text: 'Let math write it' }), rhythmPresets),
       h('div', { class: 'two' },
         h('label', { class: 'field' }, h('span', { text: 'Rule' }), rhythmPick),
@@ -1265,6 +1261,30 @@ function buildInspector() {
       h('details', { class: 'adv' }, h('summary', { text: 'Edit the pattern as text' }), patternInput,
         h('p', { class: 'small', text: isMelodic(t) ? 'Notes like C3, chords like C3+E3+G3, . to wait, - to stop.' : 'x plays, . waits.' }))),
   ].filter(Boolean));
+  // the step bar, and Back / Next at the foot of each step
+  const bar = h('div', { class: 'stepbar', role: 'tablist', 'aria-label': 'Steps' });
+  const show = (id) => {
+    if (!steps.some((s) => s.id === id)) id = 'sound';
+    t._sec = id;
+    for (const s of steps) {
+      s.pane.hidden = s.id !== id;
+      s.tab.setAttribute('aria-selected', String(s.id === id));
+      s.tab.classList.toggle('done', steps.indexOf(s) < steps.findIndex((x) => x.id === id));
+    }
+  };
+  steps.forEach((s, k) => {
+    s.tab = h('button', { class: 'step-tab', type: 'button', role: 'tab', onclick: () => show(s.id) },
+      h('span', { class: 'sec-n', text: String(s.n) }), h('span', { text: s.title }));
+    bar.append(s.tab);
+    const prev = steps[k - 1], next = steps[k + 1];
+    s.pane.append(h('div', { class: 'step-nav' },
+      prev ? h('button', { class: 'ghost', type: 'button', text: `← ${prev.n}. ${prev.title}`, onclick: () => show(prev.id) }) : h('span'),
+      next ? h('button', { class: 'cta step-next', type: 'button', text: `Next: ${next.n}. ${next.title} →`, onclick: () => show(next.id) })
+        : h('button', { class: 'cta step-next', type: 'button', text: '✓ Done with this sound', onclick: () => { show(steps[0].id); toast('Tap another sound\'s name, or press Done · Listen at the top'); } })));
+  });
+  box.querySelector('.card-head').after(bar);
+  box._show = show;
+  show(open);
 }
 
 function shuffle(t) {
@@ -1704,8 +1724,7 @@ document.addEventListener('keydown', (e) => {
   if (off < 0) return;
   e.preventDefault();
   if (e.repeat || heldKeys.has(k)) return;
-  const sec = keys.closest('details.sec');
-  if (sec && !sec.open) sec.open = true; // playing opens the Notes section so you see what you play
+  if (keys.closest('.sec-pane')?.hidden) $('#inspector')._show?.('notes'); // playing shows the Notes step so you see what you play
   const key = keys.querySelector(`.key[data-off="${off}"]`);
   if (!key) return;
   heldKeys.set(k, off);
@@ -1777,7 +1796,7 @@ function toMp3(left, right, sampleRate) {
   return new Blob(parts, { type: 'audio/mpeg' });
 }
 
-if (inArtifact) $('#export').textContent = 'Export MP3';
+if (inArtifact) $('#export .lbl').textContent = 'Export MP3';
 $('#export').addEventListener('click', async () => {
   const { left, right, sampleRate } = renderSong(playable(), { sampleRate: 44100 });
   if (inArtifact) {
