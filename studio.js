@@ -301,36 +301,26 @@ const ICONS = {
   muted: svgIcon(SPEAKER + '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" opacity=".35"/><path d="M3 3l18 18" stroke-width="2.4"/>'),
 };
 
-/** Rebuild the orbit: one ring and one name per sound, then the bar switcher. */
+/** Rebuild the grid: one row per sound (its name, then a bar of tap cells), then the bar switcher. */
 function buildGrid() {
-  const svg = $('#rings'), labels = $('#labels');
-  svg.textContent = '';
-  labels.textContent = '';
+  const grid = $('#orbit');
+  const lanes = $('#lanes');
+  lanes.textContent = '';
   viewBar = Math.min(viewBar, song.bars - 1);
-  O.hole = $('#orbit').clientWidth && $('#orbit').clientWidth < 520 ? 128 : 182;
-  const pitch = ringPitch();
-  $('#orbit').style.setProperty('--pitch', (pitch / 10).toFixed(2));
-  $('#orbit').style.setProperty('--hole', O.hole);
+  const { B, G } = meter();
+  const cols = colsPerBar();
+  grid.style.setProperty('--cols', cols);
+  grid.style.setProperty('--group', G);
 
-  // beat ticks around the rim, longer on the downbeat
-  const { B } = meter();
-  const ticks = sv('g', { class: 'ticks' });
-  for (let b = 0; b <= B; b++) {
-    const a = (SWEEP * b) / B;
-    const [x0, y0] = polar(O.outer + 8, a), [x1, y1] = polar(O.outer + (b % B === 0 ? 26 : 17), a);
-    ticks.append(sv('line', { x1: x0, y1: y0, x2: x1, y2: y1 }));
-  }
-  svg.append(ticks);
+  // the count along the top: 1 2 3 4, one number per beat
+  const head = h('div', { class: 'lane head', 'aria-hidden': 'true' }, h('span', { class: 'lane-name' }));
+  const nums = h('div', { class: 'cells' });
+  for (let b = 0; b < B; b++) nums.append(h('span', { class: 'beat-num', style: `grid-column: ${b * G + 1} / span ${G}`, text: String(b + 1) }));
+  head.append(nums);
+  lanes.append(head);
 
   rows = song.tracks.map((t, i) => {
     const kind = kindOf(t);
-    const radius = ringRadius(i);
-    const el = sv('g', { class: `ring${t.mute ? ' muted' : ''}`, 'data-kind': kind });
-    el.append(sv('path', { class: 'guide', d: arcPath(radius, 0, SWEEP), 'stroke-width': (pitch * 0.62).toFixed(1) }));
-    const steps = sv('g');
-    el.append(steps);
-    svg.append(el);
-
     const name = h('button', { class: 'nm', text: t.name, title: `${soundName(t)}: open it`, 'aria-label': `Open ${t.name}`,
       onclick: () => { select(i); if (!player.playing) hearSelected(); } });
     const mute = h('button', { class: 'mute' });
@@ -342,32 +332,25 @@ function buildGrid() {
       mute.innerHTML = t.mute ? ICONS.muted : ICONS.sound;
     };
     paintMute();
+    const label = h('div', { class: `ring-label lane-name${t.mute ? ' muted' : ''}`, 'data-kind': kind }, mute, name);
+    const steps = h('div', { class: 'cells', role: 'group', 'aria-label': `${t.name} steps` });
+    const el = h('div', { class: `lane${t.mute ? ' muted' : ''}`, 'data-kind': kind }, label, steps);
     mute.addEventListener('click', () => {
       t.mute = !t.mute; paintMute();
       el.classList.toggle('muted', t.mute); label.classList.toggle('muted', t.mute);
       paintChannels();
       changed({ now: true });
     });
-    const label = h('div', { class: `ring-label${t.mute ? ' muted' : ''}`, 'data-kind': kind, style: `top:${((O.c - radius) / 10).toFixed(2)}%` }, mute, name);
-    labels.append(label);
-    const row = { el, label, steps, track: t, index: i, radius, pitch, paintMute };
-    // Point at a ring: it lights up with its name, the others dim, and a tip says what a tap does.
-    el.addEventListener('pointerover', (e) => {
-      if (!e.target.classList.contains('hit') || e.pointerType === 'touch') return;
-      hoverRing(row, e.target.getAttribute('aria-pressed') === 'true');
-    });
-    el.addEventListener('pointermove', (e) => moveTip(e));
-    el.addEventListener('pointerleave', () => hoverRing(null));
+    lanes.append(el);
+    const row = { el, label, steps, track: t, index: i, paintMute };
     paintRing(row);
     return row;
   });
 
   if (song.tracks.length < 16) {
-    const top = song.tracks.length ? (O.c - ringRadius(song.tracks.length - 1)) / 10 : 20;
-    labels.append(h('div', { class: `ring-label add${song.tracks.length ? '' : ' alone'}`, style: `top:${top.toFixed(2)}%` },
-      h('button', { class: 'add-btn', text: '+ Add sound', onclick: openAdd })));
+    lanes.append(h('div', { class: 'lane add' }, h('div', { class: 'ring-label add lane-name' },
+      h('button', { class: 'add-btn', text: '+ Add sound', onclick: openAdd }))));
   }
-  svg.append(sv('line', { class: `hand${player.playing ? ' on' : ''}`, id: 'hand', x1: O.c, y1: O.c - O.hole + 6, x2: O.c, y2: O.c - O.outer - 14 }));
   plots = [];
   paintSilenced();
   paintBarnav();
@@ -375,7 +358,6 @@ function buildGrid() {
   markSelected();
 }
 
-/** While any sound is soloed, dim the rings you can't hear. */
 function paintSilenced() {
   const soloing = song.tracks.some((t) => t.solo);
   for (const r of rows) {
@@ -384,7 +366,7 @@ function paintSilenced() {
   }
 }
 
-/** Lay one bar of a sound's pattern around its ring. Repeats of a shorter pattern are dimmed. */
+/** Lay one bar of a sound's pattern along its row. Repeats of a shorter pattern are dimmed. */
 function paintRing(row) {
   const t = row.track;
   row.steps.textContent = '';
@@ -395,65 +377,29 @@ function paintRing(row) {
   const first = Math.floor((viewBar * cpb) / span);
   row.span = span;
   row.cellEls = [];
-  const sw = row.pitch * 0.62;
-  const gap = (((sw / 2 + 2.5) / row.radius) * 180) / Math.PI;
   for (let s = 0; s < per; s++) {
     const c = first + s;
     const k = c % toks.length;
     const tok = toks[k];
     const on = compact ? tok.toLowerCase() === 'x' : isHit(tok);
-    const a0 = (SWEEP * s) / per, a1 = (SWEEP * (s + 1)) / per;
-    const mid = (a0 + a1) / 2;
-    const half = Math.max(0.01, (a1 - a0) / 2 - gap);
     const classes = ['step'];
     if (on) classes.push('on');
     if (c >= toks.length) classes.push('ghost');
     if ((s * span) % meter().G === 0) classes.push('down');
     if (picked && picked.track === t && picked.token === k && on) classes.push('picked');
-    const seg = sv('path', { class: classes.join(' '), d: arcPath(row.radius, mid - half, mid + half), 'stroke-width': sw.toFixed(1) });
-    row.steps.append(seg);
-    row.cellEls.push(seg);
     const label = !compact && on ? noteLabel(tok) : '';
-    if (label && ((a1 - a0) * Math.PI * row.radius) / 180 > 40) {
-      const [x, y] = polar(row.radius, mid);
-      const txt = sv('text', { class: 'note', x: x.toFixed(1), y: y.toFixed(1), 'font-size': Math.min(17, sw * 0.62).toFixed(1) });
-      txt.textContent = label;
-      row.steps.append(txt);
-    }
-    const hit = sv('path', {
-      class: 'hit', d: arcPath(row.radius, a0 + 0.2, a1 - 0.2), 'stroke-width': row.pitch.toFixed(1),
-      tabindex: 0, role: 'button', 'aria-pressed': String(on),
-      'aria-label': `${t.name}, bar ${viewBar + 1} step ${s + 1}${label ? `, ${tok}` : ''}`,
+    const cell = h('button', {
+      class: classes.join(' '), type: 'button', style: span > 1 ? `grid-column: span ${span}` : '',
+      'aria-pressed': String(on), 'aria-label': `${t.name}, bar ${viewBar + 1} step ${s + 1}${label ? `, ${tok}` : ''}`,
+      title: on ? (label ? `${tok}: tap to edit, tap again to remove` : 'Tap to remove') : 'Tap to add',
     });
-    if (label) hit.append(Object.assign(sv('title'), { textContent: tok }));
-    hit.addEventListener('click', () => clickCell(row, k));
-    hit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); clickCell(row, k); } });
-    row.steps.append(hit);
+    if (label) cell.append(h('span', { class: 'note', text: label }));
+    cell.addEventListener('click', () => clickCell(row, k));
+    row.steps.append(cell);
+    row.cellEls.push(cell);
   }
 }
 const drawCells = paintRing;
-
-let hovered = null;
-function hoverRing(row, on) {
-  const orbit = $('#orbit');
-  let tip = $('#ring-tip');
-  if (!tip) { tip = h('div', { id: 'ring-tip', class: 'ring-tip', 'aria-hidden': 'true' }); orbit.append(tip); }
-  if (hovered && hovered !== row) { hovered.el.classList.remove('hover'); hovered.label.classList.remove('hover'); }
-  hovered = row;
-  orbit.classList.toggle('hovering', !!row);
-  tip.hidden = !row;
-  if (!row) return;
-  row.el.classList.add('hover'); row.label.classList.add('hover');
-  tip.style.setProperty('--c', getComputedStyle(row.label).getPropertyValue('--c'));
-  tip.textContent = `${row.track.name} · ${on ? 'tap to remove this hit' : 'tap to add a hit'}`;
-}
-function moveTip(e) {
-  const tip = $('#ring-tip');
-  if (!tip || tip.hidden) return;
-  const r = $('#orbit').getBoundingClientRect();
-  tip.style.left = `${e.clientX - r.left}px`;
-  tip.style.top = `${e.clientY - r.top}px`;
-}
 
 function clickCell(row, k) {
   did('step');
@@ -554,7 +500,7 @@ function openAdd() {
         picked = null;
         buildGrid(); buildInspector(); showSelected(); changed({ now: true });
         if (!player.playing) hearSelected();
-        toast(`Added ${t.name}: tap its ring to add hits`);
+        toast(`Added ${t.name}: tap its row to add hits`);
         did('own');
       } }, canvas, h('b', { text: short }), desc ? h('small', { text: desc }) : null));
       sparks.push([canvas, inst, kind]);
@@ -574,10 +520,6 @@ function openAdd() {
     }
   });
 }
-new ResizeObserver(() => {
-  const want = $('#orbit').clientWidth < 520 ? 128 : 182;
-  if (song && want !== O.hole) buildGrid();
-}).observe($('#orbit'));
 $('#add-close').addEventListener('click', () => $('#add-dialog').close());
 $('#add-dialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
@@ -882,6 +824,15 @@ function makeScrub({ value, min, max, reset = value, label, onSet }) {
   return el;
 }
 
+/** A parameter's name in words, for the sliders. Unknown names are shown as they are. */
+const PARAM_WORDS = {
+  bright: 'Brightness', decay: 'Length', hammer: 'Hammer', punch: 'Punch', base: 'Pitch', sweep: 'Drop speed',
+  drive: 'Drive', tone: 'Tone', body: 'Body', gap: 'Spread', metal: 'Metal', sub: 'Sub', vib: 'Vibrato',
+  width: 'Width', duty: 'Pulse width', wobble: 'Wobble', trem: 'Tremolo', spread: 'Detune', attack: 'Fade in',
+  depth: 'Depth', rate: 'Speed', rise: 'Rise', index: 'Growl', ratio: 'Ratio', fall: 'Fall', sat: 'Grit', len: 'Length',
+};
+const friendlyName = (id) => PARAM_WORDS[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+
 /**
  * The equation typeset as math, with every number in it draggable: a named parameter
  * changes its value; a plain number is rewritten in the equation itself.
@@ -979,7 +930,7 @@ function buildInspector() {
   // The equation: drag its numbers, or open it as text
   const eqHolder = h('div', { class: 'eqn-holder' });
   const paintEq = () => eqHolder.replaceChildren(equationView(t, {
-    onParam: () => { showSelected(); changed(); },
+    onParam: () => { for (const [id, show] of Object.entries(sliders)) show(t.params[id]); showSelected(); changed(); },
     onEquation: (text) => { t.equation = text; eq.value = text; validate(); showSelected(); changed(); },
   }));
   const eq = h('textarea', { class: 'eq', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'off', rows: 3, 'aria-label': 'Equation as text' });
@@ -1035,12 +986,39 @@ function buildInspector() {
   // Clicking the typeset equation (away from its numbers) opens it as text.
   eqHolder.addEventListener('click', (e) => {
     if (e.target.closest('.scrub')) return;
+    t._mathOpen = true; paintMathOpen();
     textEditor.open = true;
     eq.focus();
   });
   eqHolder.title = 'Click to type your own equation';
   textEditor.addEventListener('toggle', () => { t._editText = textEditor.open; });
   validate();
+
+  // Plain controls: one slider per number the sound has, named in words. They and the
+  // equation's draggable numbers are the same values, so moving one moves the other.
+  const sliders = {};
+  const shape = h('div', { class: 'shape' });
+  const paramIds = Object.keys(t.params);
+  for (const id of paramIds) {
+    const [min, max] = rangeOf(t, id);
+    const log = min > 0 && max / min >= 20;
+    const toN = (v) => (log ? Math.log(v / min) / Math.log(max / min) : (v - min) / (max - min || 1));
+    const fromN = (n) => +(log ? min * (max / min) ** n : min + (max - min) * n).toPrecision(3);
+    const input = h('input', { type: 'range', min: 0, max: 1000, step: 1, 'aria-label': friendlyName(id) });
+    const out = h('output', {});
+    const show = (v) => { input.value = String(Math.round(Math.min(1, Math.max(0, toN(v))) * 1000)); out.value = fmt(v); };
+    show(t.params[id]);
+    input.addEventListener('input', () => {
+      t.params[id] = fromN(+input.value / 1000);
+      out.value = fmt(t.params[id]);
+      did('shape');
+      paintEq(); showSelected(); changed();
+    });
+    input.addEventListener('dblclick', () => { const v = byId[t.instrument]?.params[id]?.value; if (v != null) { t.params[id] = v; show(v); paintEq(); showSelected(); changed(); } });
+    sliders[id] = show;
+    shape.append(h('label', { class: 'slider' }, h('span', { class: 'slider-name', text: friendlyName(id), title: `${id} in the equation` }), input, out));
+  }
+  if (!paramIds.length) shape.append(h('p', { class: 'small', text: 'This sound has no sliders yet. Open the math to change it, or make any letter in it a number you can drag.' }));
 
   // The plot: the equation drawn over time, swept as it plays
   const plotCanvas = h('canvas', { class: 'big-plot', role: 'img', 'aria-label': `Plot of ${t.name}'s equation over time` });
@@ -1116,7 +1094,7 @@ function buildInspector() {
     const head = h('div', { class: 'keys-head' },
       tok && isHit(tok)
         ? h('div', { class: 'note-now' }, h('span', { text: `Step ${picked.token + 1}` }), h('b', { text: tok }))
-        : h('p', { class: 'small', text: isMelodic(t) ? 'Play the keys to hear this sound. Tap a lit step on its ring first, and a key sets that step\'s note.' : 'Play the keys to hear this sound at any pitch.' }),
+        : h('p', { class: 'small', text: isMelodic(t) ? 'Play the keys to hear this sound. Tap a lit square in its row first, and a key sets that square\'s note.' : 'Play the keys to hear this sound at any pitch.' }),
       h('div', { class: 'btn-row' },
         h('button', { class: 'chip-btn', text: '‹ Lower', 'aria-label': 'Show a lower octave', onclick: () => shift(-1) }),
         h('button', { class: 'chip-btn', text: 'Higher ›', 'aria-label': 'Show a higher octave', onclick: () => shift(1) })));
@@ -1209,18 +1187,34 @@ function buildInspector() {
   if (t._fxOpen) fxBox.open = true;
   fxBox.addEventListener('toggle', () => { t._fxOpen = fxBox.open; });
 
+  // The math, in the corner: small and live while you use the sliders; open it to work on it.
+  const mathToggle = h('button', { class: 'math-toggle chip-btn', type: 'button' });
+  const mathPanel = h('div', { class: 'math math-panel' },
+    h('div', { class: 'math-head' }, h('span', { class: 'math-title' }, h('i', { text: 'f' }), ' The math'), mathToggle),
+    eqHolder,
+    h('div', { class: 'plot-box' }, plotCanvas,
+      h('div', { class: 'plot-foot' }, plotLabel, h('span', {}, h('i', { text: 'τ' }), ' = time since the note started'))),
+    h('div', { class: 'math-more' },
+      h('p', { class: 'cue', text: 'Drag any number in the equation, left or right, to reshape the sound. Double-click puts it back.' }),
+      textEditor));
+  const paintMathOpen = () => {
+    mathPanel.classList.toggle('open', !!t._mathOpen);
+    mathToggle.textContent = t._mathOpen ? 'Close' : 'Open ⤢';
+    mathToggle.setAttribute('aria-expanded', String(!!t._mathOpen));
+  };
+  if (custom || !paramIds.length) t._mathOpen ??= true;
+  mathToggle.addEventListener('click', () => { t._mathOpen = !t._mathOpen; paintMathOpen(); });
+  paintMathOpen();
+
   box.append(...[
     h('div', { class: 'card-head' },
       h('span', { class: 'dot' }),
       h('div', { class: 'who' }, nameInput, h('label', { class: 'from' }, soundPick)),
       h('div', { class: 'acts' }, hear, soloBtn,
         h('button', { class: 'chip-btn danger', text: 'Remove', title: `Remove ${t.name}`, onclick: () => removeTrack(selected) }))),
-    h('div', { class: 'math' },
-      h('p', { class: 'cue', text: 'Drag any number in the equation, left or right, to reshape the sound. Double-click puts it back.' }),
-      eqHolder,
-      h('div', { class: 'plot-box' }, plotCanvas,
-        h('div', { class: 'plot-foot' }, plotLabel, h('span', {}, h('i', { text: 'τ' }), ' = time since the note started'))),
-      textEditor),
+    h('div', { class: 'card-top' },
+      h('div', { class: 'shape-box' }, h('h3', { text: 'Shape the sound' }), shape),
+      mathPanel),
     noteEditor ? h('div', { class: 'notes' }, h('h3', { text: 'Notes' }), noteEditor) : null,
     h('div', { class: 'rhythm' },
       h('h3', { text: 'Rhythm' }),
@@ -1261,6 +1255,7 @@ let idleWave = null;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 function drawScope(now) {
+  if (!scope) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.round(scope.clientWidth * dpr);
   if (!w) return;
@@ -1334,11 +1329,10 @@ function frame(now) {
     playingBar = bar;
     if (follow && bar !== viewBar) showBar(bar); else paintBarnav();
   }
-  const hand = $('#hand');
-  if (hand) {
-    hand.style.transform = `rotate(${(SWEEP * inBar).toFixed(2)}deg)`;
-    hand.classList.toggle('away', bar !== viewBar);
-  }
+  // the playhead slides along the bar shown; it hides while another bar is on screen
+  const grid = $('#orbit');
+  grid.style.setProperty('--ph', inBar.toFixed(4));
+  grid.classList.toggle('ph-away', bar !== viewBar);
   $('#clock').value = `${Math.floor(pos / 60)}:${(pos % 60).toFixed(1).padStart(4, '0')}`;
   const col = Math.floor(inBar * colsPerBar());
   const key = bar === viewBar ? col : -2;
@@ -1470,7 +1464,7 @@ function addOwn() {
   if (!player.playing) hearSelected();
   mine.input.value = '';
   paintOwn();
-  toast(`Added ${name}: it plays on every beat. Tap its ring to change that.`);
+  toast(`Added ${name}: it plays on every beat. Tap its row to change that.`);
   did('own');
 }
 
@@ -1531,7 +1525,7 @@ async function play() {
   $('#play').classList.add('on');
   $('#play-label').textContent = 'Stop';
   $('#play').setAttribute('aria-label', 'Stop');
-  $('#hand')?.classList.add('on');
+  $('#orbit').classList.add('playing');
   paintBarnav();
   did('play');
 }
@@ -1540,7 +1534,7 @@ function stop() {
   $('#play').classList.remove('on');
   $('#play-label').textContent = 'Play';
   $('#play').setAttribute('aria-label', 'Play');
-  $('#hand')?.classList.remove('on');
+  $('#orbit').classList.remove('playing');
   for (const r of rows) r.nowCell?.classList.remove('now');
   lastCol = -1;
   playingBar = -1;
@@ -1967,7 +1961,7 @@ function paintUI() {
   $('#ui-toggle').setAttribute('aria-pressed', String(full));
   const hint = $('#hint');
   hint.textContent = full ? "Tap a step to add a hit. Tap a sound's name to open it."
-    : !shown.has('card') ? "Tap a step on any ring to add a hit, or tap a sound's name to hear it."
+    : !shown.has('card') ? "Tap a square to add a hit. The loop plays left to right."
     : !shown.has('mixer') ? 'Now drag a glowing number in the equation to change how that sound sounds.'
     : 'Hold a pad to play it live, or write a sound of your own.';
 }
@@ -2212,7 +2206,7 @@ const listen = (() => {
 
   // --- Moving between the record and the editor ------------------------------------------
   const discFly = (to, from, reverse) => {
-    const size = to.width * (2 * O.outer + 20) / 1000;
+    const size = Math.min(to.width, to.height) * 0.9;
     const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
     const there = `translate(${dx}px, ${dy}px) scale(${size / from.width})`;
     const frames = reverse ? [

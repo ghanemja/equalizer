@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The editor is a grid: one row per sound with its name on the left, the bar's steps as squares left to right, numbered by beat, and a playhead sliding across. The circle lives on as the record in listen mode.
+- The sound card leads with plain sliders (Brightness, Length, Hammer, and so on), with the live equation and its plot in a compact panel at the top right. Sliders and the equation's numbers move together; "Open" expands the math to edit or type it.
+- The guide hides while the record is up, and talks in rows and squares.
 - Start by making: the page opens on My beat, a one-bar kit (Kick, Snare, Hat, Bass, Chords, Melody) with no hits yet. The first hit you tap starts the loop, Chords rings add a chord, and My beat is saved between visits. The six songs moved to Examples (a button in the top bar, and a group in the song menu); from an example, "Back to my beat" returns to yours, and "New beat (start over)" clears it. The guide now walks you from an empty kit to a finished beat.
 - Buttons have squarer corners.
 - The piano equation is shorter (five partials) so it reads on one card.

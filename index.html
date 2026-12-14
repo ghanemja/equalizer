@@ -50,16 +50,17 @@
 
   <main class="stage">
     <section class="orbit-wrap" aria-label="The beat">
-      <div class="orbit-fit"><div class="orbit" id="orbit">
-        <canvas id="scope" aria-hidden="true"></canvas>
-        <svg id="rings" viewBox="0 0 1000 1000" aria-hidden="false"></svg>
-        <div class="labels" id="labels"></div>
+      <div class="transport">
         <button class="core" id="play" aria-label="Play" title="Play / stop (space)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5l12 7-12 7z"/><path class="i-stop" d="M7 7h10v10H7z"/></svg>
           <span id="play-label">Play</span>
-          <output id="clock">0:00.0</output>
         </button>
-      </div></div>
+        <output id="clock">0:00.0</output>
+      </div>
+      <div class="beatgrid" id="orbit">
+        <div class="lanes" id="lanes"></div>
+        <div class="playhead" aria-hidden="true"></div>
+      </div>
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
       <button class="ghost write-math" id="write-math" type="button">✎ Write your own sound</button>
