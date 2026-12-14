@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The page opens on a CD: its grooves are the beat's own rings, ‹ › flips between records, and tapping it spins the disc up and flies it into the circle, where the same rings carry on as the player. This replaces the "Tap to drop the beat" splash.
+
 - "Make your first beat": the ? tour is now a hands-on guide that waits for you to press play, tap steps, drag a number and hold a pad, ticking each one off. The page stays usable while it runs.
 - Inside a Claude artifact, the live feed now works on the artifact's own shared database (`feed-artifact.js`): everyone who can open the page sees the beats, each person posts (newest 8 kept) and likes from their own record, and the owner can remove any beat.
 

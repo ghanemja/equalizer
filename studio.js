@@ -1888,66 +1888,65 @@ const feedDeps = {
 if (inArtifact) import('./feed-artifact.js').then((m) => m.initArtifactFeed(feedDeps)).catch(() => { $('#feed').style.display = 'none'; });
 else initFeed(feedDeps);
 
-// --- Sound on by default ---------------------------------------------------------------
-// Browsers only allow audio after the visitor interacts with the page, so: start right away
-// if autoplay is allowed, otherwise show a splash whose first tap (or key) drops the beat.
+// --- The CD: the page opens on a disc ------------------------------------------------------
+// Its grooves are the beat's own rings (one per sound, a mark for every hit), so when you tap it
+// the disc spins up and flies into the circle, where those same rings carry on as the player.
+// Browsers only allow audio after a tap or key press, and that tap is the one that starts it.
 const APP_NAME = 'equalizer';
 const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: '#9d7bff', fx: '#b6ff3c' };
 
-(function autoStart() {
-  try {
-    const probe = new AudioContext();
-    const allowed = probe.state === 'running';
-    probe.close();
-    if (allowed) { play(); firstTour(); return; }
-  } catch {}
+(function cdIntro() {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs) => { const el = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+  const grooves = mk('svg', { class: 'cd__grooves', viewBox: '0 0 1000 1000', 'aria-hidden': 'true' });
+  const title = h('i');
+  const disc = h('button', { class: 'cd', type: 'button' },
+    h('span', { class: 'cd__spin' }, h('span', { class: 'cd__shine' }), grooves),
+    // the label stays still so it can be read; the disc spins under it
+    h('span', { class: 'cd__label' }, h('span', { class: 'cd__top' }, h('b', { text: APP_NAME }), title), h('span', { class: 'cd__hole' }), h('small', { text: 'tap to play' })));
+  const ids = Object.keys(SONGS);
+  const count = h('span', { class: 'cd-pick__n' });
+  const step = (d) => {
+    const at = ids.indexOf(songPick.value);
+    songPick.value = ids[((at < 0 ? 0 : at + d) % ids.length + ids.length) % ids.length];
+    songPick.dispatchEvent(new Event('change'));
+    paint();
+  };
+  const pick = h('div', { class: 'cd-pick' },
+    h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Previous record', text: '‹', onclick: (e) => { e.stopPropagation(); step(-1); } }),
+    count,
+    h('button', { class: 'ghost round', type: 'button', 'aria-label': 'Next record', text: '›', onclick: (e) => { e.stopPropagation(); step(1); } }));
+  const intro = h('div', { class: 'cd-intro', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Pick a record and play it' },
+    h('div', { class: 'cd-intro__bg' }),
+    h('p', { class: 'cd-intro__top', text: 'Every sound on this record is a math equation.' }),
+    disc, pick,
+    h('p', { class: 'cd-intro__note', text: 'Tap the disc to play · ‹ › for another record' }));
 
-  const lead = song.tracks.find((t) => !problem(t) && kindOf(t) !== 'fx') ?? song.tracks[0];
-  const canvas = h('canvas', { class: 'splash__waves', 'aria-hidden': 'true' });
-  const go = h('button', { class: 'splash__go', type: 'button' });
-  go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Tap to drop the beat';
-  const splash = h('div', { class: 'splash', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Start ${song.title}` },
-    canvas,
-    h('div', { class: 'splash__card' },
-      h('div', { class: 'splash__brand', text: APP_NAME }),
-      h('div', { class: 'splash__song', text: song.title }),
-      lead ? h('div', { class: 'splash__eq' }, h('i', { text: 'f(τ)' }), ' = ', prettyEq(lead.equation, lead.params)) : null,
-      go,
-      h('p', { class: 'splash__note', text: 'Every sound is a math equation. No samples.' })));
-  document.body.append(splash);
+  // The grooves: each sound's ring, from the rim inwards, with a mark for every hit in its pattern.
+  function paint() {
+    title.textContent = song.title;
+    disc.setAttribute('aria-label', `Play ${song.title}`);
+    const at = ids.indexOf(songPick.value);
+    count.textContent = at < 0 ? song.title : `Record ${at + 1} of ${ids.length}`;
+    grooves.textContent = '';
+    const tracks = song.tracks.filter((t) => !problem(t)).slice(0, 12);
+    const outer = 470, inner = 215, pitch = Math.min(40, (outer - inner) / Math.max(1, tracks.length));
+    tracks.forEach((t, i) => {
+      const r = outer - pitch * (i + 0.5);
+      const color = KIND_COLORS[kindOf(t)];
+      grooves.append(mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-opacity': '.13', 'stroke-width': (pitch * 0.62).toFixed(1) }));
+      const toks = tokensOf(t).toks;
+      const n = Math.max(1, toks.length), arc = (2 * Math.PI * r) / n;
+      const dash = mk('circle', { cx: 500, cy: 500, r, fill: 'none', stroke: color, 'stroke-width': (pitch * 0.62).toFixed(1),
+        'stroke-linecap': 'round', transform: 'rotate(-90 500 500)', 'stroke-dasharray': toks.map((k) => (isHit(k) ? `${(arc * 0.55).toFixed(1)} ${(arc * 0.45).toFixed(1)}` : `0 ${arc.toFixed(1)}`)).join(' ') });
+      grooves.append(dash);
+    });
+    intro.style.setProperty('--glow', KIND_COLORS[kindOf(tracks[0] ?? {})] ?? '#00e5ff');
+  }
+  paint();
+  document.body.append(intro);
   document.documentElement.classList.add('splash-open');
 
-  // The waves are this song's own equations, drawn and slowly scrolling.
-  const waves = song.tracks.filter((t) => !problem(t)).slice(0, 6).map((t) => {
-    const kind = kindOf(t);
-    try { return { color: KIND_COLORS[kind], s: voiceSamples(t, 480, { drums: 0.35, fx: 0.4, bass: 0.06, keys: 0.03, pads: 0.03 }[kind]) }; }
-    catch { return null; }
-  }).filter(Boolean);
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let raf = 0;
-  const draw = (now) => {
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const w = canvas.width = canvas.clientWidth * dpr, hgt = canvas.height = canvas.clientHeight * dpr;
-    const g = canvas.getContext('2d');
-    g.lineWidth = 2.2 * dpr;
-    g.globalCompositeOperation = 'lighter';
-    waves.forEach(({ color, s }, i) => {
-      const y0 = hgt * (0.18 + 0.64 * (i + 0.5) / waves.length), amp = hgt / (waves.length + 1) * 0.55;
-      const shift = still ? 0 : (now / 1000) * (40 + i * 13);
-      g.strokeStyle = color; g.shadowColor = color; g.shadowBlur = 14 * dpr; g.globalAlpha = 0.55;
-      g.beginPath();
-      for (let x = 0; x <= w; x += 2 * dpr) {
-        const k = Math.floor((x / dpr + shift) % s.length);
-        const y = y0 - s[k] * amp * (0.85 + 0.15 * Math.sin(now / 700 + i));
-        x ? g.lineTo(x, y) : g.moveTo(x, y);
-      }
-      g.stroke();
-    });
-    if (!still) raf = requestAnimationFrame(draw);
-  };
-  raf = requestAnimationFrame(draw);
-
-  // iOS only lets audio start from a real tap (click/touchend) or a key press.
   let started = false;
   const start = (e) => {
     if (started) return;
@@ -1955,14 +1954,35 @@ const KIND_COLORS = { drums: '#ff3cac', bass: '#ffb020', keys: '#00e5ff', pads: 
     e?.preventDefault();
     unlockAudio();
     play();
-    splash.classList.add('splash--out');
-    document.documentElement.classList.remove('splash-open');
     document.removeEventListener('keydown', onKey, true);
-    setTimeout(() => { cancelAnimationFrame(raf); splash.remove(); }, 450);
-    firstTour();
-    soundCheck();
+    document.documentElement.classList.remove('splash-open');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = () => { intro.remove(); firstTour(); soundCheck(); };
+    if (still) { intro.classList.add('cd-intro--out'); setTimeout(finish, 300); return; }
+    // Fly the disc onto the circle: same centre, rim on the outer ring.
+    const from = disc.getBoundingClientRect();
+    const orbit = $('#orbit');
+    if (orbit.getBoundingClientRect().top > innerHeight * 0.6) orbit.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const to = orbit.getBoundingClientRect();
+    const size = to.width * (2 * O.outer + 20) / 1000;
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    intro.classList.add('cd-intro--go');
+    orbit.classList.add('arriving');
+    disc.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: 'translate(0, 0) scale(1.04)', opacity: 1, offset: 0.18 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${size / from.width})`, opacity: 0.9, offset: 0.8 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${size / from.width})`, opacity: 0 },
+    ], { duration: 1150, easing: 'cubic-bezier(.6, 0, .25, 1)', fill: 'forwards' });
+    setTimeout(() => orbit.classList.remove('arriving'), 1600);
+    setTimeout(finish, 1200);
   };
-  const onKey = (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey) start(e); };
-  splash.addEventListener('click', start);
+  const onKey = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1); return; }
+    if (e.key === 'Tab' || e.target.closest?.('.cd-pick')) return;
+    if (e.key === 'Enter' || e.key === ' ' || e.key.length === 1) start(e);
+  };
+  disc.addEventListener('click', start);
   document.addEventListener('keydown', onKey, true);
 })();
