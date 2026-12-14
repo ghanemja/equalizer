@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Melodies are on the piano: Smooth Function's electric piano, Floor Function's pluck, Fourier Drive's square lead and Trig Homework's lo-fi keys are now the hammered-string piano. Square One keeps its chiptune.
 - The FM bell is gone. The melodies that used it (Hyperbolic 808, Sine of the Times, Trig Homework) are now on the piano, an octave lower, and older songs or links with a bell play it on the piano too.
 - Pointing at a ring lights it up, dims the others and says what a tap does ("Snare · tap to add a hit"). The guide's card no longer covers the circle, and the simple view hides the "Follow the beat" switch.
 
