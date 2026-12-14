@@ -90,11 +90,13 @@ export const INSTRUMENTS = [
 
   // --- Keys and leads ---
   {
-    // A hammered string: partials slightly sharp of whole multiples (string stiffness), the higher
-    // ones dying faster, a soft attack, and a click of noise for the hammer.
+    // A struck string. Eight partials, each a little sharp of a whole multiple (string stiffness);
+    // the upper ones are bright when the hammer lands and fade fast, so the note mellows as it rings.
+    // Two decays, like a real piano: a quick drop after the strike, then a quiet tail. High notes
+    // (f above middle C) die sooner. A short felt thump and a breath of noise for the hammer.
     id: 'piano', name: 'Piano · hammered strings', kind: 'keys',
-    equation: '(sin(TAU*f*tau) + bright*0.6*sin(TAU*2.003*f*tau)*exp(-tau*3) + bright*0.3*sin(TAU*3.008*f*tau)*exp(-tau*6) + bright*0.15*sin(TAU*4.016*f*tau)*exp(-tau*9)) / (1 + bright) * exp(-tau*decay) * (1 - exp(-tau*300)) + hammer*noise()*exp(-tau*90)',
-    params: { bright: P(0.8, 0, 2), decay: P(1.6, 0.3, 6), hammer: P(0.12, 0, 0.6) },
+    equation: '(sin(TAU*f*tau) + bright*(0.5*sin(TAU*2.001*f*tau)*exp(-tau*5) + 0.32*sin(TAU*3.004*f*tau)*exp(-tau*9) + 0.2*sin(TAU*4.008*f*tau)*exp(-tau*14) + 0.12*sin(TAU*5.014*f*tau)*exp(-tau*20) + 0.07*sin(TAU*6.02*f*tau)*exp(-tau*28) + 0.04*sin(TAU*7.03*f*tau)*exp(-tau*36) + 0.025*sin(TAU*8.04*f*tau)*exp(-tau*45))) / (1 + bright) * (0.6*exp(-tau*decay*4*(f/262)^0.5) + 0.4*exp(-tau*decay*(f/262)^0.5)) * (1 - exp(-tau*500)) + hammer*(0.6*noise()*exp(-tau*150) + sin(TAU*80*tau)*exp(-tau*45))',
+    params: { bright: P(0.8, 0, 2), decay: P(1.2, 0.3, 6), hammer: P(0.08, 0, 0.6) },
     pattern: 'C4+E4+G4 . . . . . . . A3+C4+E4 . . . . . . . F3+A3+C4 . . . . . . . G3+B3+D4 . . . . . . .', gain: 0.6,
   },
   {
@@ -239,11 +241,11 @@ export const SONGS = {
       track('hat', { pattern: 'x.x.x.x.x.x.x.xx', params: { decay: 70 }, lp: 9000, gain: 0.2 }),
       track('sub', { name: 'Bass', pattern: line(['F2', 'E2', 'D2', 'C2'], 'r . . . . . . . . . r . . . . .'), params: { decay: 1.6 }, gain: 0.7 }),
       track('piano', { name: 'Chords', pattern: comp(['F3+C4+E4+A4', 'E3+B3+D4+G4', 'D3+A3+C4+F4', 'C3+G3+B3+D4+E4'], 'c . . . . . . . . . c . . . . .'),
-        params: { bright: 0.6, decay: 1.2, hammer: 0.05 }, lp: 3800, pan: -0.12, gain: 0.42 }),
+        params: { bright: 0.6, decay: 1.2, hammer: 0.05 }, lp: 3800, pan: -0.12, gain: 0.63 }),
       track('piano', { name: 'Melody', pattern: [
         'A4 . . C5 . . E5 . . . D5 . C5 . . .', 'B4 . . . G4 . . . . . A4 . B4 . . .',
         'A4 . . F4 . . A4 . C5 . . . D5 . . .', 'E5 . . . D5 . C5 . . . . . G4 . . .'].join(' '),
-        params: { bright: 0.9, decay: 1.8, hammer: 0.08 }, pan: 0.15, echo: 0.18, gain: 0.4 }),
+        params: { bright: 0.9, decay: 1.8, hammer: 0.08 }, pan: 0.15, gain: 0.6 }),
       track('crackle', { name: 'Vinyl', gain: 0.5 }),
     ],
   },
@@ -257,11 +259,11 @@ export const SONGS = {
       track('shaker', { gain: 0.15 }),
       track('sawbass', { name: 'Bass', pattern: bassline(['Am', 'F', 'C', 'G'], '. . x .'), lp: 600, gain: 0.55 }),
       track('piano', { name: 'Chords', pattern: comp(['A3+C4+E4+A4', 'A3+C4+F4+A4', 'G3+C4+E4+G4', 'G3+B3+D4+G4'], 'c . . . . . c . . . . . . . . .'),
-        params: { bright: 0.8, decay: 1.3, hammer: 0.05 }, lp: 4000, pan: -0.12, gain: 0.4 }),
+        params: { bright: 0.8, decay: 1.3, hammer: 0.05 }, lp: 4000, pan: -0.12, gain: 0.6 }),
       track('piano', { name: 'Melody', pattern: [
         'E5 . . E5 . . D5 . C5 . . . . . . .', 'C5 . . C5 . . D5 . E5 . . . . . . .',
         'E5 . . E5 . . D5 . C5 . . . . . . .', 'B4 . . B4 . . C5 . D5 . . . . . . .'].join(' '),
-        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, echo: 0.18, gain: 0.42 }),
+        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, gain: 0.63 }),
       track('choir', { name: 'Pad', pattern: chords(['Am', 'F', 'C', 'G']), lp: 1600, gain: 0.18 }),
     ],
   },
@@ -276,7 +278,7 @@ export const SONGS = {
         'C3 G3 E4 G3 C4 G3 E4 G3', 'B2 G3 D4 G3 B3 G3 D4 G3', 'A2 E3 C4 E3 A3 E3 C4 E3', 'F2 C3 A3 C3 F3 C3 A3 C3'].join(' '),
         params: { bright: 0.5, decay: 1.4, hammer: 0.04 }, lp: 3200, pan: -0.15, gain: 0.45 }),
       track('piano', { name: 'Right hand', rate: 1, pattern: 'E5 . D5 C5 D5 . . B4 C5 . B4 A4 A4 . G4 .',
-        params: { bright: 0.8, decay: 1.5, hammer: 0.06 }, pan: 0.12, echo: 0.25, gain: 0.42 }),
+        params: { bright: 0.8, decay: 1.5, hammer: 0.06 }, pan: 0.12, gain: 0.63 }),
       track('choir', { name: 'Air', pattern: chords(['C', 'G', 'Am', 'F']), lp: 1200, gain: 0.12 }),
     ],
   },
@@ -290,11 +292,11 @@ export const SONGS = {
       track('rim', { name: 'Primes', pattern: '..xx.x.x...x.x..', gain: 0.16 }),
       track('sub808', { name: '808', pattern: line(['C2', 'Ab1', 'Eb2', 'Bb1'], 'r . . . . . . . . . r . . . . .'), gain: 0.34 }),
       track('piano', { name: 'Chords', rate: 1, pattern: comp(['C4+Eb4+G4', 'C4+Eb4+Ab4', 'Bb3+Eb4+G4', 'Bb3+D4+F4'], 'c . . .'),
-        params: { bright: 0.7, decay: 1.6, hammer: 0.05 }, lp: 3500, gain: 0.38 }),
+        params: { bright: 0.7, decay: 1.6, hammer: 0.05 }, lp: 3500, gain: 0.57 }),
       track('piano', { name: 'Melody', pattern: [
         'G5 . . Eb5 . . C5 . . . . . D5 . Eb5 .', 'C5 . . . . . Ab4 . . . C5 . Eb5 . . .',
         'G5 . . Eb5 . . Bb4 . . . . . C5 . Eb5 .', 'D5 . . . F5 . . . Eb5 . D5 . Bb4 . . .'].join(' '),
-        params: { bright: 1.1, decay: 2, hammer: 0.08 }, echo: 0.22, gain: 0.36 }),
+        params: { bright: 1.1, decay: 2, hammer: 0.08 }, gain: 0.54 }),
     ],
   },
   // 1, 1, 2, 3, 5, 8, 13: the cowbell-ish tom plays on Fibonacci steps. A two-chord funk vamp.
@@ -308,7 +310,7 @@ export const SONGS = {
       track('fmbass', { name: 'Bass', pattern: Array(2).fill('D2 . D3 . . D2 . . C3 . D3 . A2 . C3 . G2 . G3 . . G2 . . F3 . G3 . D3 . F3 .').join(' '),
         params: { index: 2, decay: 1.5 }, lp: 1200, gain: 0.55 }),
       track('piano', { name: 'Comp', pattern: comp(['C4+F4+A4', 'B3+F4+G4', 'C4+F4+A4', 'B3+F4+G4'], '. . c . . c . . . . c . c . . .'),
-        params: { bright: 1.2, decay: 3, hammer: 0.1 }, pan: 0.15, gain: 0.45 }),
+        params: { bright: 1.2, decay: 3, hammer: 0.1 }, pan: 0.15, gain: 0.68 }),
     ],
   },
   // a^2 + b^2 = c^2, and I, V, vi, IV: the four chords half of pop is built on, in G.
@@ -321,10 +323,10 @@ export const SONGS = {
       track('hat', { pattern: '..x...x...x...x.', params: { decay: 45 }, gain: 0.25 }),
       track('sub', { name: 'Bass', rate: 2, pattern: line(['G2', 'D2', 'E2', 'C2'], 'r . . r r . . .'), params: { decay: 1.2 }, gain: 0.55 }),
       track('piano', { name: 'Chords', rate: 2, pattern: comp(['G3+B3+D4', 'F#3+A3+D4', 'G3+B3+E4', 'G3+C4+E4'], 'c . c . c c . c'),
-        params: { bright: 0.9, decay: 1.4, hammer: 0.07 }, pan: -0.1, gain: 0.38 }),
+        params: { bright: 0.9, decay: 1.4, hammer: 0.07 }, pan: -0.1, gain: 0.57 }),
       track('piano', { name: 'Melody', rate: 2, pattern: [
         'B4 . D5 . B4 A4 G4 .', 'A4 . . F#4 A4 . D5 .', 'G4 . B4 . E5 . D5 B4', 'C5 . B4 . A4 . G4 .'].join(' '),
-        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, echo: 0.15, gain: 0.42 }),
+        params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, gain: 0.63 }),
     ],
   },
 };
