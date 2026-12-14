@@ -259,8 +259,8 @@ export const SONGS = {
       track('piano', { name: 'Chords', pattern: comp(['A3+C4+E4+A4', 'A3+C4+F4+A4', 'G3+C4+E4+G4', 'G3+B3+D4+G4'], 'c . . . . . c . . . . . . . . .'),
         params: { bright: 0.8, decay: 1.3, hammer: 0.05 }, lp: 4000, pan: -0.12, gain: 0.4 }),
       track('piano', { name: 'Melody', pattern: [
-        'E5 . . . . . C5 . D5 . E5 . . . . .', 'C5 . . . . . A4 . C5 . F5 . E5 . . .',
-        'E5 . . . . . G4 . C5 . D5 . E5 . . .', 'D5 . . . B4 . . . G4 . A4 . B4 . . .'].join(' '),
+        'E5 . . E5 . . D5 . C5 . . . . . . .', 'C5 . . C5 . . D5 . E5 . . . . . . .',
+        'E5 . . E5 . . D5 . C5 . . . . . . .', 'B4 . . B4 . . C5 . D5 . . . . . . .'].join(' '),
         params: { bright: 1, decay: 1.8, hammer: 0.08 }, pan: 0.12, echo: 0.18, gain: 0.42 }),
       track('choir', { name: 'Pad', pattern: chords(['Am', 'F', 'C', 'G']), lp: 1600, gain: 0.18 }),
     ],
