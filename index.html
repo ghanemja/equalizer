@@ -48,6 +48,31 @@
   </header>
 
   <main class="stage">
+    <section class="studio" id="studio" aria-label="Equation studio" data-mode="write">
+      <div class="studio-head">
+        <h2 class="studio-title">Equation studio</h2>
+        <div class="studio-tabs" role="tablist" aria-label="What the studio shows">
+          <button class="studio-tab" id="write-math" type="button" role="tab">✎ New sound</button>
+          <button class="studio-tab" id="sel-tab" type="button" role="tab"><span class="dot" aria-hidden="true"></span><span id="sel-tab-name">Sound</span></button>
+        </div>
+      </div>
+      <form class="mathbar" id="mathbar" autocomplete="off">
+        <p class="mb-lead">Type any equation. Hear it on its own and watch its plot, then add it to your beat.</p>
+        <div class="mb-row">
+          <span class="lhs"><i>f</i>(<i>τ</i>) =</span>
+          <input id="my-eq" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="sin(2π f τ) · e^(−4τ)" aria-label="Your equation">
+        </div>
+        <div class="my-plot-wrap"><canvas id="my-plot" aria-hidden="true"></canvas><span class="my-plot-empty" id="my-plot-empty">Your sound's plot appears here</span></div>
+        <div class="mb-actions">
+          <button class="ghost" id="my-hear" type="button" title="Hear it on its own">▶ Hear it</button>
+          <button class="cta" id="my-add" type="submit">Add to beat →</button>
+        </div>
+        <p class="mb-status" id="my-status" role="status">τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.</p>
+        <div class="vars-inline examples" id="my-try"><span>Try</span></div>
+      </form>
+      <section class="card" id="inspector" aria-label="Selected sound"></section>
+    </section>
+
     <section class="orbit-wrap" aria-label="The beat">
       <div class="transport">
         <button class="core" id="play" aria-label="Play" title="Play / stop (space)">
@@ -62,23 +87,7 @@
       </div>
       <nav class="barnav" id="barnav" aria-label="Bars"></nav>
       <p class="hint" id="hint">Tap a step to add a hit. Tap a sound's name to open it.</p>
-      <button class="ghost write-math" id="write-math" type="button">✎ Write your own sound</button>
-      <form class="mathbar" id="mathbar" autocomplete="off">
-        <div class="mb-head">
-          <label class="mb-title" for="my-eq">Your own sound <span>Type any equation and hear it</span></label>
-          <div class="vars-inline examples" id="my-try"><span>Try</span></div>
-        </div>
-        <div class="mb-row">
-          <span class="lhs"><i>f</i>(<i>τ</i>) =</span>
-          <input id="my-eq" spellcheck="false" autocapitalize="off" enterkeyhint="done" placeholder="sin(2π f τ) · e^(−4τ)">
-          <button class="ghost" id="my-hear" type="button" title="Hear it without adding it">Hear</button>
-          <button class="cta" id="my-add" type="submit">Add to beat</button>
-        </div>
-        <p class="mb-status" id="my-status" role="status">τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.</p>
-      </form>
     </section>
-
-    <section class="card" id="inspector" aria-label="Selected sound"></section>
 
     <section class="deck" id="deck" aria-label="Mixer">
       <div class="mixer" id="mixer" role="group" aria-label="Mixer: one channel per sound"></div>

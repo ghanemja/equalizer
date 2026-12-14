@@ -317,7 +317,7 @@ function buildGrid() {
   const head = h('div', { class: 'lane head', 'aria-hidden': 'true' }, h('span', { class: 'lane-name' }));
   const nums = h('div', { class: 'cells' });
   for (let b = 0; b < B; b++) nums.append(h('span', { class: 'beat-num', style: `grid-column: ${b * G + 1} / span ${G}`, text: String(b + 1) }));
-  head.append(nums);
+  head.append(nums, h('span', { class: 'spark-head', text: 'plot' }));
   lanes.append(head);
 
   rows = song.tracks.map((t, i) => {
@@ -335,7 +335,8 @@ function buildGrid() {
     paintMute();
     const label = h('div', { class: `ring-label lane-name${t.mute ? ' muted' : ''}`, 'data-kind': kind }, mute, name);
     const steps = h('div', { class: 'cells', role: 'group', 'aria-label': `${t.name} steps` });
-    const el = h('div', { class: `lane${t.mute ? ' muted' : ''}`, 'data-kind': kind }, label, steps);
+    const spark = h('canvas', { class: 'lane-spark', 'aria-hidden': 'true', title: `${t.name}: its equation, lit up as it plays` });
+    const el = h('div', { class: `lane${t.mute ? ' muted' : ''}`, 'data-kind': kind }, label, steps, spark);
     mute.addEventListener('click', () => {
       t.mute = !t.mute; paintMute();
       el.classList.toggle('muted', t.mute); label.classList.toggle('muted', t.mute);
@@ -343,7 +344,7 @@ function buildGrid() {
       changed({ now: true });
     });
     lanes.append(el);
-    const row = { el, label, steps, track: t, index: i, paintMute };
+    const row = { el, label, steps, spark, track: t, index: i, paintMute };
     paintRing(row);
     return row;
   });
@@ -352,7 +353,8 @@ function buildGrid() {
     lanes.append(h('div', { class: 'lane add' }, h('div', { class: 'ring-label add lane-name' },
       h('button', { class: 'add-btn', text: '+ Add sound', onclick: openAdd }))));
   }
-  plots = [];
+  // every row's plot: dim when quiet, lighting up along its curve each time it plays
+  plots = rows.map((r) => ({ el: r.el, canvas: r.spark, cache: null, track: r.track, spark: true }));
   paintSilenced();
   paintBarnav();
   buildMixer();
@@ -430,6 +432,7 @@ function clickCell(row, k) {
 
 function select(i) {
   reveal('card');
+  setStudio('sound');
   if (i === selected && $('#inspector').childElementCount) return;
   selected = i;
   if (picked && picked.track !== song.tracks[i]) picked = null;
@@ -438,11 +441,26 @@ function select(i) {
   showSelected();
 }
 
+/** The left panel shows either the equation you are writing or the selected sound's card. */
+function studioMode() { return $('#studio').dataset.mode; }
+function setStudio(mode) {
+  const st = $('#studio');
+  if (st.dataset.mode === mode) return;
+  st.dataset.mode = mode;
+  $('#write-math').setAttribute('aria-selected', String(mode === 'write'));
+  $('#sel-tab').setAttribute('aria-selected', String(mode === 'sound'));
+  if (mode === 'write') requestAnimationFrame(() => paintDraft());
+}
+
 function markSelected() {
   rows.forEach((r, i) => {
     r.el.classList.toggle('selected', i === selected);
     r.label.classList.toggle('selected', i === selected);
   });
+  const t = song.tracks[selected];
+  $('#sel-tab').hidden = !t;
+  if (t) { $('#sel-tab-name').textContent = t.name; $('#sel-tab').dataset.kind = kindOf(t); }
+  if (!t && studioMode() === 'sound') setStudio('write');
   paintChannels();
 }
 
@@ -1364,8 +1382,9 @@ const LAB_EXAMPLES = [
 /** "Write your own" in the add sheet: jump to the equation bar under the circle. */
 function newSound() {
   reveal('math');
+  setStudio('write');
   const bar = $('#mathbar');
-  bar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  if (matchMedia('(max-width: 900px)').matches) bar.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   mine.input.focus({ preventScroll: true });
   bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
 }
@@ -1421,6 +1440,30 @@ function readOwn(text) {
   return { error: 'Too many unknown names' };
 }
 
+/** The studio's big plot of the equation being written; tau sweeps it while it plays. */
+let draftPlot = null, draftSweep = null;
+function paintDraft(tau = null) {
+  const canvas = $('#my-plot');
+  const r = mine.draft;
+  $('#my-plot-empty').hidden = !!r;
+  if (!r || !canvas.clientWidth) { canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); draftPlot = null; return; }
+  const f = noteToFreq(MY_NOTE), secs = /\bf\b/.test(r.equation) ? 1 : 0.5;
+  const key = `${r.equation}|${JSON.stringify(r.params)}|${canvas.clientWidth}x${canvas.clientHeight}`;
+  if (draftPlot?.key !== key) {
+    const samples = sampleCurve(r.equation, r.params, f, secs, Math.max(400, canvas.clientWidth * 8));
+    draftPlot = { key, ...renderPlot(canvas, samples, secs, getComputedStyle(document.documentElement).getPropertyValue('--lime').trim() || '#b6ff3c') };
+  }
+  drawPlot(canvas, draftPlot, tau);
+}
+function sweepDraft() {
+  if (!draftSweep) return;
+  const tau = draftSweep.ctx.currentTime - draftSweep.start;
+  if (tau > (draftPlot?.secs ?? 1)) { draftSweep = null; paintDraft(null); $('#mathbar').classList.remove('hearing'); return; }
+  paintDraft(tau);
+  requestAnimationFrame(sweepDraft);
+}
+new ResizeObserver(() => paintDraft()).observe($('#my-plot'));
+
 function paintOwn() {
   const r = readOwn(mine.input.value);
   const st = mine.status;
@@ -1428,12 +1471,13 @@ function paintOwn() {
   st.className = 'mb-status';
   $('#my-add').disabled = $('#my-hear').disabled = !!r.error;
   if (r.error === 'empty') {
-    mine.draft = null;
+    mine.draft = null; paintDraft();
     st.textContent = 'τ is the time since the note started, f its pitch. Write it like a textbook, Desmos or LaTeX.';
     return;
   }
-  if (r.error) { mine.draft = null; st.classList.add('bad'); st.textContent = r.error; return; }
+  if (r.error) { mine.draft = null; paintDraft(); st.classList.add('bad'); st.textContent = r.error; return; }
   mine.draft = r;
+  paintDraft();
   st.classList.add('ok');
   st.append('✓ Plays');
   if (r.readAs) st.append(' · read as ', h('code', { text: r.readAs }));
@@ -1461,10 +1505,12 @@ function addOwn() {
   });
   selected = song.tracks.length - 1;
   picked = null;
-  buildGrid(); buildInspector(); showSelected(); changed({ now: true });
+  buildGrid(); setStudio('sound'); buildInspector(); showSelected(); changed({ now: true });
   if (!player.playing) hearSelected();
   mine.input.value = '';
   paintOwn();
+  const lane = rows[selected]?.el;
+  lane?.classList.add('arrived'); setTimeout(() => lane?.classList.remove('arrived'), 1400);
   toast(`Added ${name}: it plays on every beat. Tap its row to change that.`);
   did('own');
 }
@@ -1473,13 +1519,20 @@ mine.input.addEventListener('input', paintOwn);
 mine.input.addEventListener('blur', () => { mine.focused = false; });
 mine.input.addEventListener('focus', () => { mine.focused = true; });
 $('#mathbar').addEventListener('submit', (e) => { e.preventDefault(); addOwn(); });
-$('#my-hear').addEventListener('click', () => {
+$('#my-hear').addEventListener('click', async () => {
   const r = mine.draft;
-  if (r) hearEquation({ equation: r.equation, params: r.params, f: noteToFreq(MY_NOTE), secs: 1 });
+  if (!r) return;
+  window.track?.('studio: hear equation');
+  await hearEquation({ equation: r.equation, params: r.params, f: noteToFreq(MY_NOTE), secs: 1 });
+  const ctx = player.ctx ?? previewCtx;
+  draftSweep = { ctx, start: ctx.currentTime };
+  $('#mathbar').classList.add('hearing');
+  requestAnimationFrame(sweepDraft);
 });
 for (const [label, ex] of LAB_EXAMPLES) {
   $('#my-try').append(h('button', { type: 'button', text: label, title: ex, onclick: () => { mine.input.value = ex; paintOwn(); $('#my-hear').click(); } }));
 }
+if (!mine.input.value) mine.input.value = 'sin(2π f τ) · e^(−4τ)';
 paintOwn();
 
 // --- Transport and actions ---------------------------------------------------------
@@ -1950,12 +2003,12 @@ const saveUI = () => { try { localStorage.setItem(UI_KEY, JSON.stringify([...sho
 function paintUI() {
   const full = shown.has('all');
   document.body.classList.toggle('ui-simple', !full);
-  for (const p of PARTS) document.body.classList.toggle(`show-${p}`, full || shown.has(p));
+  for (const p of PARTS) document.body.classList.toggle(`show-${p}`, full || shown.has(p) || p !== 'mixer');
   const hint = $('#hint');
-  hint.textContent = full ? "Tap a step to add a hit. Tap a sound's name to open it."
+  hint.textContent = full ? "Tap a square to add a hit. Tap a sound's name to open it in the studio."
     : !shown.has('card') ? "Tap a square to add a hit. The loop plays left to right."
-    : !shown.has('mixer') ? 'Now drag a glowing number in the equation to change how that sound sounds.'
-    : 'Write a sound of your own, or press Done · Listen to hear it as a record.';
+    : !shown.has('mixer') ? "Tap a sound's name to open it in the studio, then drag its sliders."
+    : 'Write a sound in the studio and add it, or press Done · Listen to hear it as a record.';
 }
 function reveal(part) {
   if (shown.has('all') || shown.has(part)) return;
@@ -1968,6 +2021,7 @@ function reveal(part) {
   setTimeout(() => el?.classList.remove('appear'), 800);
 }
 $('#write-math').addEventListener('click', () => { reveal('math'); newSound(); });
+$('#sel-tab').addEventListener('click', () => { if (song.tracks[selected]) select(selected); else if (song.tracks.length) select(0); });
 document.addEventListener('eq:step', () => { if (++stepTaps >= 3) reveal('mixer'); });
 document.addEventListener('eq:shape', () => reveal('mixer'));
 paintUI();

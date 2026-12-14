@@ -1,5 +1,12 @@
 # Changelog
 
+## Two panels: equation studio and beat
+
+- The page is two panels. On the left, the equation studio: type any equation, see its plot, press Hear it to hear it on its own (the plot sweeps along as it plays), then Add to beat. Tapping a sound's name opens that sound in the studio instead, with its sliders and math. Two tabs switch between the two.
+- On the right, the beat. Every row ends in a small plot of its equation that lights up along the curve each time it plays.
+- The studio starts with a plucked sine ready to hear. On phones the beat comes first and the studio sits under it.
+- The guide's math step opens New sound in the studio.
+
 ## Midnight colour, no scrolling
 
 - The background is an ambient sky gradient: deep blue at the top, soft sky blue below, with light glows. The editor panel is see-through so the sky shows behind the grid, and the record view and intro share it.

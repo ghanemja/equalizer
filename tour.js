@@ -12,10 +12,11 @@ const STEPS = [
   { sel: '#orbit', on: 'step', count: 1, title: 'Change a note',
     text: 'Rows like Bass play notes. Tap a lit square on one, then pick a new note on the keyboard in the sound card.' },
   { sel: '#inspector .card-top', on: 'shape', title: 'Change the sound',
-    text: 'Drag a slider and listen. The math in the corner is the sound itself: its numbers move with the sliders, and you can drag them too.' },
+    text: 'This is the equation studio. Drag a slider and listen. The math is the sound itself: its numbers move with the sliders, and you can drag them too.' },
   { sel: '#mathbar', alt: '#write-math', on: 'own', optional: true, title: 'Bring your own math',
-    text: 'Optional: tap a Try example, or type any formula, and press Add to beat. It becomes a new row.',
-    altText: 'Optional: tap Write your own sound, then type any formula (or tap an example) and press Add to beat.' },
+    enter: () => { const tab = document.querySelector('#write-math'); if (tab?.getAttribute('aria-selected') !== 'true') tab?.click(); },
+    text: 'Optional: type any formula (or tap a Try example), press Hear it to hear it alone, then Add to beat. It becomes a new row.',
+    altText: 'Optional: tap New sound in the studio, type any formula (or tap an example), hear it, then press Add to beat.' },
   { sel: '#listen-btn', title: "That's your beat!",
     text: 'Tap Done · Listen to press it onto a record and watch it play. The menu at the top has more songs, and My beat is a blank one to make your own.' },
 ];
@@ -93,6 +94,7 @@ export function startTour() {
     i = Math.max(0, Math.min(STEPS.length - 1, n));
     got = 0;
     const s = STEPS[i];
+    s.enter?.();
     const usingAlt = !visible(document.querySelector(s.sel)) && s.alt;
     done = !s.on || !!s.already?.();
     $('.tour__count').textContent = `Make your first beat · ${i + 1} of ${STEPS.length}`;
@@ -109,6 +111,7 @@ export function startTour() {
       if (r.top < 70 || r.bottom > innerHeight - 30) el.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
     place();
+    requestAnimationFrame(place); // after any layout the step's enter() caused
   };
   const onDid = (e) => {
     const s = STEPS[i];
