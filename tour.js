@@ -1,20 +1,23 @@
-// A light-up tour of the studio: dims the page, spotlights one control at a time and explains it.
-// Shown once on a visitor's first visit (after the beat starts); "?" replays it; Skip ends it.
+// "Make your first beat": a hands-on guide. Each step spotlights one control and waits for you
+// to actually use it (the studio announces what you did with eq:* events on document), then
+// ticks and moves on. The page stays usable underneath. Shown on a first visit; "?" replays it.
 
 const STEPS = [
-  { sel: '#play', title: 'Play and stop', text: 'The beat is playing. Tap the centre, or press space, to stop and start it.' },
-  { sel: '#rings', title: 'The loop is a circle', text: 'Each ring is one sound, and the hand sweeps one bar around it. Tap any step to add or remove a hit.', target: () => document.querySelector('#orbit') },
-  { sel: '.ring-label .nm', title: 'Open a sound', text: "Tap a sound's name to open it in the card. You'll hear it too." },
-  { sel: '#inspector .eqn', title: 'Every sound is an equation', text: 'Drag any glowing number left or right: the sound and its graph change as you go.' },
-  { sel: '#inspector .big-plot', title: 'See what you hear', text: 'The equation drawn over time. The bright part sweeps along as the sound plays.' },
-  { sel: '.rhythm-presets', title: 'Let math write the rhythm', text: 'Euclidean, Fibonacci, the golden ratio: one tap fills the ring with a rhythm made from math.' },
-  { sel: '#barnav', title: 'One bar at a time', text: 'The circle shows one bar. Pick another, or let it follow the beat.' },
-  { sel: '#mixer', title: 'The mixer', text: 'One channel per sound. Slide its fader, watch it light up as it plays, M mutes, S solos.' },
-  { sel: '#pads', title: 'Play it live', text: 'Hold a pad (or keys 1-4) while it plays: filter, echo, stutter, and build that drops when you let go.' },
-  { sel: '#mathbar', title: 'Bring your own math', text: 'Type any equation here (from a textbook, Desmos or LaTeX) and hear it. Add to beat makes it a new ring.' },
-  { sel: '.add-btn', title: 'Or pick a preset', text: 'Every preset sound, with a picture of its wave.' },
-  { sel: '#feed', title: 'The live feed', text: "Post your beat for everyone, or tap someone else's to hear it and remix it." },
-  { sel: '#share', title: 'Share it', text: 'Share copies a link to your beat: whoever opens it hears exactly what you made. Have fun!' },
+  { sel: '#play', on: 'play', title: 'Press play',
+    text: 'Tap the big button in the middle (or press space) to hear the beat.',
+    already: () => document.querySelector('#play')?.classList.contains('on'),
+    alreadyText: "It's playing: this is the beat you're going to change. The hand sweeps round as it plays." },
+  { sel: '#orbit', on: 'step', count: 2, title: 'Add some hits',
+    text: 'Each ring is one sound going round the loop. Tap two empty steps on any ring to add hits. Tap a lit one to take it away.' },
+  { sel: '#inspector .eqn', on: 'shape', title: 'Change the sound',
+    text: 'The sound you tapped opened here, and it is made from this equation. Drag any glowing number left or right and listen.' },
+  { sel: '#pads', on: 'pad', title: 'Play it live',
+    text: 'Hold down a pad while the beat plays. Try Build, then let go for the drop. (Keys 1 to 4 work too.)' },
+  { sel: '#mathbar', on: 'own', optional: true, title: 'Bring your own math',
+    text: 'Optional: tap a Try example, or type any formula, and press Add to beat. It becomes a new ring.' },
+  { sel: '#post-btn', alt: '#share', title: "That's a beat!",
+    text: 'Post it to the feed so others can play and remix it. You can replay this guide any time with ?.',
+    altText: 'Share copies a link to your beat. You can replay this guide any time with ?.' },
 ];
 const STORAGE = 'eq-tour';
 
@@ -22,85 +25,117 @@ export function tourSeen() {
   try { return localStorage.getItem(STORAGE) === 'done'; } catch { return false; }
 }
 
+const visible = (el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && !el.disabled;
+
 export function startTour() {
   if (document.querySelector('.tour')) return;
-  const steps = STEPS.map((s) => {
-    const el = document.querySelector(s.sel);
-    return el && { ...s, el: s.target ? s.target(el) : el };
-  }).filter((s) => s && s.el.getClientRects().length);
-  if (!steps.length) return;
-
   const root = document.createElement('div');
-  root.className = 'tour';
+  root.className = 'tour tour--guide';
   root.innerHTML = `
     <div class="tour__hole"></div>
-    <div class="tour__card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <div class="tour__card" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
       <div class="tour__count"></div>
       <h2 class="tour__title" id="tour-title"></h2>
       <p class="tour__text" id="tour-text"></p>
+      <p class="tour__todo" role="status"></p>
       <div class="tour__dots" aria-hidden="true"></div>
       <div class="tour__buttons">
-        <button class="tour__skip" type="button">Skip tour</button>
+        <button class="tour__skip" type="button">End guide</button>
         <span></span>
         <button class="tour__back" type="button">Back</button>
         <button class="tour__next" type="button">Next</button>
       </div>
     </div>`;
   document.body.append(root);
-  const hole = root.querySelector('.tour__hole');
-  const card = root.querySelector('.tour__card');
   const $ = (c) => root.querySelector(c);
-  const dots = $('.tour__dots');
-  dots.append(...steps.map(() => document.createElement('i')));
-  let i = 0;
+  const hole = $('.tour__hole'), card = $('.tour__card'), todo = $('.tour__todo'), next = $('.tour__next');
+  $('.tour__dots').append(...STEPS.map(() => document.createElement('i')));
+  let i = 0, got = 0, done = false, timer = 0;
 
+  const target = () => {
+    const s = STEPS[i];
+    const el = document.querySelector(s.sel);
+    return visible(el) ? el : (s.alt && document.querySelector(s.alt)) || el;
+  };
   const place = () => {
-    const r = steps[i].el.getBoundingClientRect();
+    const el = target();
+    if (!visible(el)) { hole.style.width = '0'; return; }
+    const r = el.getBoundingClientRect();
     const pad = 8;
-    // Clip to the screen: some targets (the grid on a phone) are wider than the viewport.
     const x0 = Math.max(4, r.left - pad), x1 = Math.min(innerWidth - 4, r.right + pad);
-    Object.assign(hole.style, { left: `${x0}px`, top: `${r.top - pad}px`, width: `${x1 - x0}px`, height: `${r.height + pad * 2}px` });
-    // The card goes below the spotlight if there's room, else above, else over the bottom of the screen.
-    const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight, gap = 16;
-    let top = r.bottom + pad + gap;
-    if (top + ch > vh - 12) top = r.top - pad - gap - ch;
-    if (top < 12) top = vh - ch - 16;
-    const left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    const y0 = Math.max(4, r.top - pad), y1 = Math.min(innerHeight - 4, r.bottom + pad);
+    Object.assign(hole.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${Math.max(0, y1 - y0)}px` });
+    // Beside the spotlight if it is big (the circle), else below it, else above, else at the bottom.
+    const cw = card.offsetWidth, ch = card.offsetHeight, vw = innerWidth, vh = innerHeight, gap = 14;
+    let left, top;
+    if (r.height > vh * 0.4 && vw - x1 > cw + gap * 2) { left = x1 + gap; top = Math.max(12, Math.min(vh - ch - 12, r.top + 40)); }
+    else if (r.height > vh * 0.4 && x0 > cw + gap * 2) { left = x0 - gap - cw; top = Math.max(12, Math.min(vh - ch - 12, r.top + 40)); }
+    else {
+      top = y1 + gap;
+      if (top + ch > vh - 12) top = y0 - gap - ch;
+      if (top < 12) top = vh - ch - 16;
+      left = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2));
+    }
     Object.assign(card.style, { left: `${left}px`, top: `${top}px` });
   };
+  const paintTodo = () => {
+    const s = STEPS[i];
+    if (done) { todo.textContent = '✓ Nice!'; todo.className = 'tour__todo ok'; return; }
+    todo.className = 'tour__todo';
+    todo.textContent = !s.on ? '' : s.count > 1 ? `Your turn: ${got} of ${s.count}` : 'Your turn';
+  };
   const show = (n) => {
-    i = Math.max(0, Math.min(steps.length - 1, n));
-    const s = steps[i];
-    $('.tour__count').textContent = `${i + 1} of ${steps.length}`;
+    clearTimeout(timer);
+    i = Math.max(0, Math.min(STEPS.length - 1, n));
+    got = 0;
+    const s = STEPS[i];
+    const usingAlt = !visible(document.querySelector(s.sel)) && s.alt;
+    done = !s.on || !!s.already?.();
+    $('.tour__count').textContent = `Make your first beat · ${i + 1} of ${STEPS.length}`;
     $('.tour__title').textContent = s.title;
-    $('.tour__text').textContent = s.text;
+    $('.tour__text').textContent = (s.already?.() && s.alreadyText) || (usingAlt && s.altText) || s.text;
     $('.tour__back').hidden = i === 0;
-    $('.tour__next').textContent = i === steps.length - 1 ? 'Done' : 'Next';
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-    const r = s.el.getBoundingClientRect();
-    if (r.top < 80 || r.bottom > innerHeight - 40) s.el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    next.textContent = i === STEPS.length - 1 ? 'Done' : done ? 'Next' : s.optional ? 'Skip' : 'Skip step';
+    next.classList.toggle('quiet', !done && i < STEPS.length - 1);
+    [...$('.tour__dots').children].forEach((d, k) => { d.classList.toggle('on', k === i); d.classList.toggle('past', k < i); });
+    paintTodo();
+    const el = target();
+    if (visible(el)) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 30) el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
     place();
-    $('.tour__next').focus({ preventScroll: true });
+  };
+  const onDid = (e) => {
+    const s = STEPS[i];
+    if (done || e.type !== `eq:${s.on}`) return;
+    got += 1;
+    if (got < (s.count ?? 1)) { paintTodo(); return; }
+    done = true;
+    paintTodo();
+    next.textContent = 'Next';
+    next.classList.remove('quiet');
+    timer = setTimeout(() => show(i + 1), 1100);
   };
   const end = () => {
+    clearTimeout(timer);
     try { localStorage.setItem(STORAGE, 'done'); } catch {}
     removeEventListener('resize', place);
     removeEventListener('scroll', place, true);
     document.removeEventListener('keydown', onKey, true);
+    for (const s of STEPS) if (s.on) document.removeEventListener(`eq:${s.on}`, onDid);
+    clearInterval(follow);
     root.classList.add('tour--out');
     setTimeout(() => root.remove(), 250);
   };
-  const onKey = (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); end(); }
-    else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); i === steps.length - 1 ? end() : show(i + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1); }
-    else if (e.key === ' ') e.stopPropagation();     // don't toggle play from behind the tour
-  };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); end(); } };
   $('.tour__skip').addEventListener('click', end);
   $('.tour__back').addEventListener('click', () => show(i - 1));
-  $('.tour__next').addEventListener('click', () => (i === steps.length - 1 ? end() : show(i + 1)));
+  next.addEventListener('click', () => (i === STEPS.length - 1 ? end() : show(i + 1)));
+  for (const s of STEPS) if (s.on) document.addEventListener(`eq:${s.on}`, onDid);
   addEventListener('resize', place);
   addEventListener('scroll', place, true);
   document.addEventListener('keydown', onKey, true);
+  const follow = setInterval(place, 400);   // the card re-renders under the spotlight as you edit
   show(0);
 }

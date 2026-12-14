@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- "Make your first beat": the ? tour is now a hands-on guide that waits for you to press play, tap steps, drag a number and hold a pad, ticking each one off. The page stays usable while it runs.
+- Inside a Claude artifact, the live feed now works on the artifact's own shared database (`feed-artifact.js`): everyone who can open the page sees the beats, each person posts (newest 8 kept) and likes from their own record, and the owner can remove any beat.
+
 - The deck: a mixer along the bottom with a fader, level meter, mute and solo for every sound, and four performance pads you hold for live effects (filter, echo, stutter, build-and-drop; keys 1-4). The circle pulses with the drums. Pad effects shape what you hear live, not the export.
 
 - Two-panel layout: the beat and the selected sound each get a full-height panel; the sound panel scrolls on its own, and the two panels hold down to 700px wide.

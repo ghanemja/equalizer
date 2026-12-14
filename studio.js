@@ -23,6 +23,8 @@ const h = (tag, props = {}, ...kids) => {
 };
 
 const player = new Player();
+/** Tell the first-beat guide what the visitor just did. */
+const did = (what) => document.dispatchEvent(new CustomEvent(`eq:${what}`));
 const KINDS = { drums: 'Drums', bass: 'Bass', keys: 'Keys & leads', pads: 'Pads', fx: 'FX' };
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 /** Step lengths a sound can use, as steps per beat, for the current grid. */
@@ -418,6 +420,7 @@ function paintRing(row) {
 const drawCells = paintRing;
 
 function clickCell(row, k) {
+  did('step');
   const t = row.track;
   const cur = tokensOf(t);
   if (follow && player.playing) { follow = false; paintBarnav(); } // hold this bar still while editing it
@@ -512,6 +515,7 @@ function openAdd() {
         buildGrid(); buildInspector(); showSelected(); changed({ now: true });
         if (!player.playing) hearSelected();
         toast(`Added ${t.name}: tap its ring to add hits`);
+        did('own');
       } }, canvas, h('b', { text: short }), desc ? h('small', { text: desc }) : null));
       sparks.push([canvas, inst, kind]);
     }
@@ -816,6 +820,7 @@ function makeScrub({ value, min, max, reset = value, label, onSet }) {
     const v = +fromN(Math.min(1, Math.max(0, n))).toPrecision(4);
     el.show(v);
     onSet(v);
+    did('shape');
   };
   let startX = 0, startN = 0, moved = false;
   el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); startX = e.clientX; startN = toN(cur); moved = false; el.classList.add('dragging'); e.preventDefault(); el.focus({ preventScroll: true }); });
@@ -1423,6 +1428,7 @@ function addOwn() {
   mine.input.value = '';
   paintOwn();
   toast(`Added ${name}: it plays on every beat. Tap its ring to change that.`);
+  did('own');
 }
 
 mine.input.addEventListener('input', paintOwn);
@@ -1484,6 +1490,7 @@ async function play() {
   $('#play').setAttribute('aria-label', 'Stop');
   $('#hand')?.classList.add('on');
   paintBarnav();
+  did('play');
 }
 function stop() {
   player.stop();
@@ -1812,6 +1819,7 @@ async function padFx(name, on) {
   pad.classList.toggle('on', on);
   pad.setAttribute('aria-pressed', String(on));
   $('#orbit').classList.toggle(`fx-${name}`, on);
+  if (on) did('pad');
   if (on && !player.playing) await play();
   if (held.has(name) === on) player.fx(name, on, 60 / song.bpm);
 }
@@ -1861,9 +1869,9 @@ requestAnimationFrame(frame);
 // The sticky side panels sit just under the top bar, however many rows it wraps to.
 new ResizeObserver(([e]) => document.documentElement.style.setProperty('--console-h', `${Math.round(e.target.getBoundingClientRect().height)}px`)).observe($('.topbar'));
 
-// The feed's database can't be reached from an artifact, so it is left out there.
-if (inArtifact) $('#feed').style.display = 'none';
-else initFeed({
+// On the website the feed lives in Supabase; inside a Claude artifact, which can't reach it,
+// it lives in the artifact's own shared database.
+const feedDeps = {
   h, toast, slim,
   getSong: () => song,
   loadBeat(shared, beat) {
@@ -1876,7 +1884,9 @@ else initFeed({
     if (!player.playing) play();
     toast(`Playing "${beat.title}" by ${beat.author}`);
   },
-});
+};
+if (inArtifact) import('./feed-artifact.js').then((m) => m.initArtifactFeed(feedDeps)).catch(() => { $('#feed').style.display = 'none'; });
+else initFeed(feedDeps);
 
 // --- Sound on by default ---------------------------------------------------------------
 // Browsers only allow audio after the visitor interacts with the page, so: start right away

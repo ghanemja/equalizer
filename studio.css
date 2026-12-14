@@ -760,3 +760,15 @@ body {
 .mb-status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mb-status.ok, .mb-status.bad { white-space: normal; }
 @media (max-width: 699px) { .mb-head { flex-wrap: wrap; } .mb-head .examples { flex-basis: 100%; } .mb-status { white-space: normal; } }
+
+/* the hands-on guide: the page stays usable, only the card takes clicks */
+.tour--guide { pointer-events: none; }
+.tour--guide .tour__card { pointer-events: auto; }
+.tour--guide .tour__hole { box-shadow: 0 0 0 2px var(--lime), 0 0 24px 4px rgb(182 255 60 / .45), 0 0 0 200vmax rgb(4 4 8 / .55); }
+.tour__todo { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--lime); min-height: 1.2em; }
+.tour__todo:empty { display: none; }
+.tour__todo.ok { animation: tour-pop .35s ease; }
+@keyframes tour-pop { 40% { transform: scale(1.15); } }
+.tour__dots i.past { background: rgb(182 255 60 / .5); }
+.tour__next.quiet { border-color: var(--line); background: #1c1c27; color: var(--muted); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .tour__todo.ok { animation: none; } }

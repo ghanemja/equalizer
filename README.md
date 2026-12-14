@@ -28,6 +28,8 @@ All three were rendered straight from their equations with `examples/render.mjs`
 
 Hit **Post your beat** in the studio and it shows up for everyone in the live feed, where anyone can play it, like it and remix it. The feed runs on a free [Supabase](https://supabase.com) database: `feed.js` talks to it directly (REST plus a websocket for live updates, falling back to checking every 30 seconds), and `supabase/schema.sql` sets it up. Visitors can only read, post, like and report; nobody can edit or delete from a browser, each visitor can post 5 beats per 10 minutes, and 3 reports hide a beat. If the feed is down, the rest of the studio keeps working.
 
+Inside a Claude artifact, which can't reach Supabase, `feed-artifact.js` runs the same feed on the artifact's own shared database instead.
+
 To run your own copy, create a Supabase project, run `supabase/schema.sql` in its SQL Editor, and put your project URL and publishable key at the top of `feed.js`.
 
 ## How it works
